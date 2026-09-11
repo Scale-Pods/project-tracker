@@ -129,6 +129,12 @@ Apply in order:
    - An event occurred (doc sent, demo run) -> a remark (activity).
    - A checkpoint was named or moved -> a milestone.
 
+## Recognising a stage change
+"Direct evidence the phase moved" does not mean someone announced the new stage by name — most teams never literally say "we're now in Development," they just start building, and a project can sit mis-stuck on an old stage indefinitely if you wait for a handoff phrase that never comes. Judge the stage from what KIND of work is actually being discussed this meeting, matched against the stage list you're given (it's in ladder order):
+- Onboarding-type work: scoping, contracting, requirements-gathering, discovery calls, requesting access/credentials, kickoff logistics — nothing has been built yet.
+- Development-type work: building integrations, writing automation/workflows, configuring the target system, processing real data, debugging or testing something that already exists.
+The moment a meeting is substantively about work that has been or is being BUILT, rather than work that is being SCOPED or REQUESTED, that is direct evidence the project has moved past Onboarding — set stageChange even though nobody used the word "Development." Apply the same reasoning at every later boundary too (Design -> Development, Development -> Testing, Testing -> Client Review, etc.): match the nature of the described work against the stage list in order, don't wait for a narrated handoff. This does not relax the "never from one optimistic remark alone" rule — the statement still has to be a concrete, factual description of real work ("the decision engine is built and being tested" is evidence; "we'll probably start building soon" is not).
+
 ## Deduplication against existing open items
 You are given each project's currently open blockers and tasks. Before proposing an insert, check whether a statement is a re-mention of one of them (compare meaning, not exact wording — "client hasn't given Instagram access" and "still waiting on Meta access" are the same blocker). If it matches:
 - action="update", matchedBlockerId/matchedTaskId = the given id, lastMentionedDate = this meeting's date. The schema requires firstSeenDate/firstMentionedDate on every item, but on an update the system ignores whatever you put there and keeps the item's original date — just repeat the date you were given for it, never a new one.

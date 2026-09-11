@@ -1,14 +1,15 @@
 import { daysBetween } from "@/lib/format";
 
-// Whether an item on the project detail page has gone quiet long enough that it
-// should drop out of view — the assumption being it was finished / resolved and
-// simply stopped coming up in meetings, which is how the Fireflies sync
-// pipeline's items usually end (it rarely records an explicit done/resolved).
+// Whether a remarks_log entry on the project detail page has gone quiet long
+// enough that it should drop out of view — presumed no longer current.
 //
-// This only ever HIDES from the detail read (lib/queries.ts getProjectDetail).
-// Rows stay in the database and the audit trail; the Development Progress score
-// (lib/progress/) keeps reading the full history, where its own STALE_DAYS logic
-// already counts these as resolved — so the shorter list and the score agree.
+// This only ever HIDES from the detail read (lib/queries.ts getProjectDetail),
+// and only applies to remarks_log now. Blockers and pending_tasks used to be
+// filtered here too, but lib/sync/prune-stale-items.ts prunes them for real
+// (hard-deleted) once they go STALE_MEETING_WINDOW meetings without a mention,
+// so there's nothing left to hide for those two tables. The Development
+// Progress score (lib/progress/) keeps reading the full history
+// independently, via its own STALE_DAYS logic.
 
 /** Days without a mention after which an untouched open item is treated as
  * quietly settled. Exported so a change is a one-line reviewable diff (same

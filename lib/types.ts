@@ -160,7 +160,17 @@ export type AuditLogEntry = {
   field_changed: string;
   old_value: string | null;
   new_value: string | null;
-  source: "onboarding" | "fireflies" | "delay_computation" | "payout_engine" | "human_review";
+  source:
+    | "onboarding"
+    | "fireflies"
+    | "delay_computation"
+    | "payout_engine"
+    | "human_review"
+    | "staleness_deletion"
+    // No longer written: an earlier version of prune-stale-items.ts marked
+    // stale tasks "done" instead of deleting them. Kept in the union only
+    // because historical audit_log rows still carry this value.
+    | "staleness_completion";
   source_meeting_id: string | null;
   confidence: number | null;
   changed_at: string;

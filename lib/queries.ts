@@ -300,20 +300,18 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
     meetingDates,
   });
 
-  // Quietly drop open items and old activity that has gone undiscussed for
-  // QUIET_SETTLE_DAYS while the project kept meeting — presumed done/resolved
-  // or no longer current. Explicitly done/resolved items, and the onboarding
-  // note, are never hidden this way. The page shows no trace of the omission.
+  // Quietly drop old remarks-log activity that has gone undiscussed for
+  // QUIET_SETTLE_DAYS while the project kept meeting — presumed no longer
+  // current. The onboarding note is never hidden this way. Blockers and
+  // pending_tasks are no longer filtered here: lib/sync/prune-stale-items.ts
+  // (run daily by the cron) prunes them for real — a stale blocker or task is
+  // hard-deleted — so there's nothing left to hide.
   const nowKey = toDateKey(new Date());
   const settled = (lastMentioned: string) =>
     isQuietlySettled(lastMentioned, meetingDates, nowKey);
 
-  const blockers = allBlockers.filter(
-    (b) => b.status.toLowerCase() === "resolved" || !settled(b.last_mentioned_date)
-  );
-  const pendingTasks = allTasks.filter(
-    (t) => t.status.toLowerCase() === "done" || !settled(t.last_mentioned_date)
-  );
+  const blockers = allBlockers;
+  const pendingTasks = allTasks;
   const remarks = allRemarks.filter(
     (r) => r.source === "manual_onboarding" || !settled(toDateKey(new Date(r.created_at)))
   );

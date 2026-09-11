@@ -3,6 +3,7 @@ import { searchMeetings } from "@/lib/fireflies/client";
 import { createServiceRoleClient } from "@/lib/supabase/server-client";
 import { processTranscript } from "@/lib/sync/process-transcript";
 import { recomputeDelayPortfolioWide } from "@/lib/sync/recompute-delay";
+import { pruneStaleItemsPortfolioWide } from "@/lib/sync/prune-stale-items";
 import { backfillAllSeries, writeSnapshotsPortfolioWide } from "@/lib/progress/snapshot";
 
 export const runtime = "nodejs";
@@ -80,6 +81,10 @@ export async function GET(request: NextRequest) {
     results.push({ meetingId: meeting.id, ...result });
   }
 
+  // Runs before the delay sweep below: it reads open client-side blockers to
+  // floor project status at "At Risk," so a blocker about to be deleted for
+  // staleness should not still get to force that this same run.
+  await pruneStaleItemsPortfolioWide();
   await recomputeDelayPortfolioWide();
   // Daily "today" DPI point for every active project, so the curve keeps
   // moving even on days with no meeting (elapsed time vs. stalled progress).
