@@ -11,23 +11,29 @@ import { createServiceRoleClient } from "@/lib/supabase/server-client";
 // dev_start_date/dev_end_date and support_start_date/support_end_date (see
 // migration "Split project timeline into Development and Testing/Support
 // phases") — and project_stages still ranks stages all the way through
-// Testing/UAT/Client Review/Completed. A prior simplification measured every
-// stage's completion_fraction against the dev window alone, which meant a
-// project sitting in "Development" (0.55) for the entire dev window always
-// read as increasingly delayed near dev_end_date, even though "Development"
-// is the dev window's actual finish line — Testing onward is meant to land
-// in the support window. Fixed by picking whichever window the current
-// stage actually belongs to and rescaling completion_fraction to a 0-1
-// progress ratio *within that window*, using the Development-stage fraction
-// as the boundary between the two:
-//   - stage fraction <= boundary  -> dev window; ratio = fraction / boundary
-//   - stage fraction >  boundary  -> support window; ratio = (fraction - boundary) / (1 - boundary)
-// so reaching "Development" at any point during the dev window is exactly
-// on pace (ratio 1), and reaching "Completed" at any point during the
-// support window is exactly on pace (ratio 1) too. Only ever runs on
-// projects with actual_end_date IS NULL; projects_closure_status_chk would
-// reject a status write on a closed project anyway, but this filters them
-// out before ever trying.
+// Testing/UAT/Client Review/Completed. Which window a project is judged
+// against is picked from its current stage, using the Development-stage
+// completion_fraction as the boundary: at or before that stage, the dev
+// window (dev_end_date) applies; once the stage has moved past it (Testing
+// onward), the support window (support_end_date) applies instead. Without
+// this split, a project correctly in Testing/UAT would read as increasingly
+// "delayed" against a dev window that's already, intentionally, closed.
+// Only ever runs on projects with actual_end_date IS NULL;
+// projects_closure_status_chk would reject a status write on a closed
+// project anyway, but this filters them out before ever trying.
+//
+// Delay is purely calendar, against whichever end date applies: not past it
+// -> "On Track" / 0 days; past it -> "Delayed" / the literal number of days
+// overdue. This used to also run an in-flight projection before a project
+// was overdue (first a finish-date extrapolation, then a bounded
+// planned-progress-shortfall estimate) so early risk could be flagged before
+// the deadline — but any such estimate necessarily guesses at a project's
+// future pace from a stage ladder that moves in large, lumpy jumps, and in
+// practice that guess read as noise ("39 days delayed" on a project 18 days
+// into a 60-day window that wasn't even overdue). Removed entirely: a
+// project is either past its deadline or it isn't. The one pre-deadline
+// signal that still applies is a concrete one — a stale open client-side
+// blocker floors status at "At Risk" (see computeForProject).
 type ProjectForDelay = {
   id: string;
   dev_start_date: string;
@@ -53,48 +59,17 @@ function computeForProject(
   today: Date
 ): { status: string; delay_days: number } {
   const inDevPhase = completionFraction <= devBoundaryFraction;
-
-  const start = new Date(inDevPhase ? project.dev_start_date : project.support_start_date);
   const plannedEnd = new Date(inDevPhase ? project.dev_end_date : project.support_end_date);
 
-  // Progress ratio within whichever window applies: 0 at the start of the
-  // phase, 1 once the phase's finish-line stage is reached.
-  const phaseProgress = inDevPhase
-    ? devBoundaryFraction > 0
-      ? completionFraction / devBoundaryFraction
-      : 1
-    : devBoundaryFraction < 1
-      ? (completionFraction - devBoundaryFraction) / (1 - devBoundaryFraction)
-      : 1;
-  const progressRatio = Math.min(1, Math.max(0, phaseProgress));
+  // Purely calendar: past the applicable planned end date -> Delayed by the
+  // literal number of days overdue; not past it -> On Track. No projection.
+  let result: { status: string; delay_days: number } =
+    today > plannedEnd
+      ? { status: "Delayed", delay_days: daysBetween(plannedEnd, today) }
+      : { status: "On Track", delay_days: 0 };
 
-  // Step 1 — overdue check, factual, always applies.
-  if (today > plannedEnd) {
-    return { status: "Delayed", delay_days: daysBetween(plannedEnd, today) };
-  }
-
-  // Step 2 — in-flight projection.
-  const totalPlannedDays = daysBetween(start, plannedEnd);
-  const elapsedDays = daysBetween(start, today);
-  const elapsedFraction = totalPlannedDays > 0 ? elapsedDays / totalPlannedDays : 1;
-
-  let result: { status: string; delay_days: number };
-
-  if (progressRatio >= elapsedFraction) {
-    result = { status: "On Track", delay_days: 0 };
-  } else {
-    const projectedTotalDays = progressRatio > 0 ? elapsedDays / progressRatio : totalPlannedDays;
-    const projectedEnd = new Date(start.getTime() + projectedTotalDays * MS_PER_DAY);
-    const delayDays = Math.max(0, daysBetween(plannedEnd, projectedEnd));
-    const threshold = Math.max(3, 0.1 * totalPlannedDays);
-    result = {
-      status: delayDays <= threshold ? "At Risk" : "Delayed",
-      delay_days: delayDays,
-    };
-  }
-
-  // Step 3 — blocker override: a stale open client-side blocker floors
-  // status at "At Risk" regardless of the arithmetic above.
+  // Blocker override: a stale open client-side blocker floors status at
+  // "At Risk" regardless of the calendar check above.
   if (hasStaleClientBlocker && result.status === "On Track") {
     result = { ...result, status: "At Risk" };
   }
