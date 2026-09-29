@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 
-const MODEL = "claude-opus-5";
+const MODEL = "claude-haiku-4-5";
 
 // Client is constructed per-call (not module-scope) so a missing key
 // surfaces as a caught rejection at the call site, not a page-wide crash —
