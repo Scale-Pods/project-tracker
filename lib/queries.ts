@@ -51,7 +51,7 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
 
   const projectIds = projects.map((p) => p.id);
 
-  const [assigneesRes, snapshotsRes, stageFractions] = await Promise.all([
+  const [assigneesRes, snapshotsRes, stageFractions, remarksRes, meetingLogRes] = await Promise.all([
     supabase.from("project_assignees").select("id, project_id, name").in("project_id", projectIds),
     supabase
       .from("progress_snapshots")
@@ -59,6 +59,21 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
       .in("project_id", projectIds)
       .order("as_of_date", { ascending: false }),
     getStageFractions(supabase),
+    // Newest-first, so the first row seen per project below is its latest
+    // update. "*" (not named columns) so this keeps working before the
+    // author_name migration is applied.
+    supabase
+      .from("remarks_log")
+      .select("*")
+      .in("project_id", projectIds)
+      .eq("source", "fireflies")
+      .order("created_at", { ascending: false })
+      .limit(projectIds.length * 25),
+    supabase
+      .from("project_meeting_log")
+      .select("project_id, meeting_date, speakers")
+      .in("project_id", projectIds)
+      .order("meeting_date", { ascending: false }),
   ]);
 
   if (assigneesRes.error) {
@@ -82,12 +97,36 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
     latestDpiByProject.set(s.project_id, s.low_signal ? null : Number(s.dpi));
   }
 
+  // The remark/meeting-log reads only decorate the card, so a failure (e.g. the
+  // project_meeting_log migration not applied yet) must not take the list down.
+  const latestUpdateByProject = new Map<string, NonNullable<ProjectWithAssignees["latestUpdate"]>>();
+  if (!remarksRes.error) {
+    for (const r of remarksRes.data ?? []) {
+      if (latestUpdateByProject.has(r.project_id)) continue;
+      latestUpdateByProject.set(r.project_id, {
+        summary: r.summary,
+        author: r.author_name ?? null,
+        created_at: r.created_at,
+      });
+    }
+  }
+
+  const lastDiscussedByProject = new Map<string, NonNullable<ProjectWithAssignees["lastDiscussed"]>>();
+  if (!meetingLogRes.error) {
+    for (const m of meetingLogRes.data ?? []) {
+      if (lastDiscussedByProject.has(m.project_id)) continue;
+      lastDiscussedByProject.set(m.project_id, { date: m.meeting_date, speakers: m.speakers ?? [] });
+    }
+  }
+
   const { fractionByStage, devBoundaryFraction } = stageFractions;
 
   return projects.map((p) => ({
     ...p,
     assignees: assigneesByProject.get(p.id) ?? [],
     developmentProgress: latestDpiByProject.get(p.id) ?? null,
+    latestUpdate: latestUpdateByProject.get(p.id) ?? null,
+    lastDiscussed: lastDiscussedByProject.get(p.id) ?? null,
     timelineWindow: resolveTimelineWindow(
       p,
       fractionByStage.get(p.stage) ?? devBoundaryFraction,

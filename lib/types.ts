@@ -54,6 +54,21 @@ export type RemarksLogEntry = {
   summary: string;
   unverified: boolean;
   source_meeting_id: string | null;
+  // Roster name of the member who gave this update (project-wise sync). Null
+  // for onboarding notes, rows written before project-wise sync, and updates
+  // that couldn't be attributed to a single resolved speaker.
+  author_name?: string | null;
+  created_at: string;
+};
+
+// One row per (project, meeting) in which the project was explicitly discussed,
+// whether or not anything was written. See supabase/migrations/.
+export type ProjectMeetingLogEntry = {
+  id: string;
+  project_id: string;
+  fireflies_transcript_id: string;
+  meeting_date: string;
+  speakers: string[];
   created_at: string;
 };
 
@@ -203,6 +218,12 @@ export type ProjectWithAssignees = Project & {
   // Latest persisted Development Progress Index; null when the project has no
   // snapshot yet or is still in the low-signal state. See lib/progress/.
   developmentProgress: number | null;
+  // Most recent Fireflies update on the project and who gave it (project-wise
+  // sync). Absent/null for a project with no meeting updates yet.
+  latestUpdate?: { summary: string; author: string | null; created_at: string } | null;
+  // Most recent meeting in which the project was explicitly discussed, and the
+  // assigned members who spoke. Null until project_meeting_log has a row.
+  lastDiscussed?: { date: string; speakers: string[] } | null;
 };
 
 // Team bandwidth model: each person is meant to be payout_role "Owner" (lead)
@@ -350,6 +371,13 @@ export type Database = {
         Insert: Partial<AuditLogEntry> &
           Pick<AuditLogEntry, "project_id" | "field_changed" | "source">;
         Update: Partial<AuditLogEntry>;
+        Relationships: [];
+      };
+      project_meeting_log: {
+        Row: ProjectMeetingLogEntry;
+        Insert: Partial<ProjectMeetingLogEntry> &
+          Pick<ProjectMeetingLogEntry, "project_id" | "fireflies_transcript_id" | "meeting_date">;
+        Update: Partial<ProjectMeetingLogEntry>;
         Relationships: [];
       };
       sync_runs: {

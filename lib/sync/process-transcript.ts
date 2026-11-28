@@ -2,7 +2,14 @@ import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/server-client";
 import { getMeetingDetails, getMeetingSummary } from "@/lib/fireflies/client";
 import { fetchSyncContext } from "@/lib/sync/fetch-sync-context";
-import { extractFromTranscript } from "@/lib/sync/sync-extraction";
+import {
+  extractFromSections,
+  extractFromTranscript,
+  type ApplicableExtractionResult,
+} from "@/lib/sync/sync-extraction";
+import { segmentTranscript } from "@/lib/sync/segment-transcript";
+import type { FirefliesMeetingDetails, FirefliesMeetingSummary } from "@/lib/fireflies/client";
+import type { SyncContext } from "@/lib/sync/fetch-sync-context";
 import { applyExtractionResult, buildRawSnippet, touchedProjectIds } from "@/lib/sync/apply-writes";
 import { recomputeDelayForProjects } from "@/lib/sync/recompute-delay";
 import { writeSnapshotForProject } from "@/lib/progress/snapshot";
@@ -13,6 +20,32 @@ export type ProcessResult =
   | { status: "no_confident_match" }
   | { status: "skipped_duplicate" }
   | { status: "failed"; error: string };
+
+async function extractProjectWise(
+  transcript: FirefliesMeetingDetails,
+  context: SyncContext,
+  summary: FirefliesMeetingSummary | null
+): Promise<{ result: ApplicableExtractionResult; rawResponse: string }> {
+  const { sections, method } = await segmentTranscript(transcript, context);
+
+  // No project call-outs could be found at all (a meeting that isn't run as a
+  // project-by-project roll-call, e.g. a client call or a free-form catch-up).
+  // Don't drop it as unmatched — hand it to the whole-transcript extraction,
+  // which still matches projects by content and speaker roster.
+  if (!sections.some((s) => s.projectId !== null)) {
+    const legacy = await extractFromTranscript(transcript, context, summary);
+    return {
+      result: legacy.result,
+      rawResponse: JSON.stringify({ segmentationMethod: "none_used_whole_transcript", ...JSON.parse(legacy.rawResponse) }),
+    };
+  }
+
+  const { result, rawResponse } = await extractFromSections(transcript, sections, context);
+
+  // Keep how the sections were found alongside the extraction in sync_runs, so
+  // a bad boundary is diagnosable from the run row (and dry runs are reviewable).
+  return { result, rawResponse: JSON.stringify({ segmentationMethod: method, ...JSON.parse(rawResponse) }) };
+}
 
 // Shared by the webhook route and the cron route so classification/write
 // rules can never diverge between the two triggers. Never throws — every
@@ -64,7 +97,13 @@ export async function processTranscript(
     // failing the whole sync over a non-essential fetch.
     const summary = await getMeetingSummary(transcriptId).catch(() => null);
 
-    const { result, rawResponse } = await extractFromTranscript(transcript, context, summary);
+    // project_wise: segment the stand-up into per-project sections, then
+    // extract each in isolation (project already known). Anything else keeps
+    // the legacy single-pass roll-call extraction until the flag is flipped.
+    const { result, rawResponse } =
+      process.env.SYNC_MODE === "project_wise"
+        ? await extractProjectWise(transcript, context, summary)
+        : await extractFromTranscript(transcript, context, summary);
 
     if (dryRun) {
       await supabase

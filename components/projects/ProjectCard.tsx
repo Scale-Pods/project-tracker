@@ -4,6 +4,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import {
   formatCurrency,
+  formatDate,
   formatDateRange,
   formatRelativeTime,
   computeTimelineProgress,
@@ -87,6 +88,30 @@ export function ProjectCard({
             </div>
           )}
         </div>
+
+        {(project.latestUpdate || project.lastDiscussed) && (
+          <div className="mt-4 rounded-lg border border-border-subtle bg-surface-elevated/40 px-3 py-2">
+            <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+              Latest update
+              {project.lastDiscussed && (
+                <span className="tracking-normal normal-case">
+                  {" · "}
+                  {formatDate(project.lastDiscussed.date)}
+                  {project.lastDiscussed.speakers.length > 0 &&
+                    ` · ${project.lastDiscussed.speakers.join(", ")}`}
+                </span>
+              )}
+            </p>
+            {project.latestUpdate && (
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-primary">
+                {project.latestUpdate.author && (
+                  <span className="font-medium">{project.latestUpdate.author}: </span>
+                )}
+                {project.latestUpdate.summary}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="mt-5 flex items-end justify-between gap-3">
           <div className="min-w-0">

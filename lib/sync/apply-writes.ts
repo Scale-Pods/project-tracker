@@ -3,7 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase/server-client";
 import { milestoneKey } from "@/lib/format";
 import type { FirefliesMeetingDetails } from "@/lib/fireflies/client";
 import type { SyncContext } from "@/lib/sync/fetch-sync-context";
-import type { ExtractionResult, ExtractionSegment } from "@/lib/sync/sync-extraction";
+import { resolveSpeaker } from "@/lib/sync/resolve-speaker";
+import type { ApplicableExtractionResult, ExtractionSegment, SegmentWithMeta } from "@/lib/sync/sync-extraction";
 
 // Confidence-routing thresholds, prompt.md Section 6.5. Claude assigns a
 // confidence per statement; this is the one place that decides where it
@@ -21,6 +22,9 @@ type SegmentWrites = {
   pending_review_queue: QueueItem[];
   stage_change: { new_stage: string; confidence: number; unverified: boolean } | null;
   awaiting_closure: boolean;
+  // Project-wise mode only. Present => apply_transcript_segment also records
+  // that this project was discussed in this meeting (project_meeting_log).
+  speakers?: string[];
 };
 
 function confidenceTier(confidence: number): "live" | "unverified" | "review" {
@@ -44,10 +48,14 @@ function confidenceTier(confidence: number): "live" | "unverified" | "review" {
 // below, which backstops Claude's project-matching in code rather than
 // trusting it — makes exactly one write per project regardless of how many
 // segments the model produced for it.
+//
+// In project-wise mode the same function covers a project that is revisited
+// later in the meeting (two sections, one project) — it still yields exactly
+// one write per project.
 function mergeSegmentsByProject(
-  segments: (ExtractionSegment & { projectId: string })[]
-): (ExtractionSegment & { projectId: string })[] {
-  const byProject = new Map<string, ExtractionSegment & { projectId: string }>();
+  segments: (SegmentWithMeta & { projectId: string })[]
+): (SegmentWithMeta & { projectId: string })[] {
+  const byProject = new Map<string, SegmentWithMeta & { projectId: string }>();
 
   for (const segment of segments) {
     const existing = byProject.get(segment.projectId);
@@ -61,6 +69,9 @@ function mergeSegmentsByProject(
     existing.milestones = [...existing.milestones, ...segment.milestones];
     existing.remarks = [...existing.remarks, ...segment.remarks];
     existing.awaitingClosure = existing.awaitingClosure || segment.awaitingClosure;
+    if (segment.speakers) {
+      existing.speakers = Array.from(new Set([...(existing.speakers ?? []), ...segment.speakers]));
+    }
     existing.projectMatchConfidence = Math.max(
       existing.projectMatchConfidence,
       segment.projectMatchConfidence
@@ -79,8 +90,10 @@ function mergeSegmentsByProject(
   return Array.from(byProject.values());
 }
 
-function buildSegmentWrites(
-  segment: ExtractionSegment,
+// Exported so the dry-run tooling can show the final live-vs-review routing of
+// an extraction without calling the write RPCs.
+export function buildSegmentWrites(
+  segment: SegmentWithMeta,
   context: SyncContext
 ): SegmentWrites {
   const writes: SegmentWrites = {
@@ -91,11 +104,22 @@ function buildSegmentWrites(
     pending_review_queue: [],
     stage_change: null,
     awaiting_closure: segment.awaitingClosure,
+    ...(segment.speakers ? { speakers: segment.speakers } : {}),
   };
 
   const rosterNames = new Set(
     context.roster.filter((r) => r.project_id === segment.projectId).map((r) => r.name)
   );
+  const rosterNameList = Array.from(rosterNames);
+
+  // Deterministic attribution: the model reports the transcript speaker label,
+  // and the roster name is resolved here in code. Anything that doesn't resolve
+  // stays unattributed (null) rather than guessed.
+  const resolveAuthor = (speaker: string | null): string | null => {
+    if (!speaker) return null;
+    const resolution = resolveSpeaker(speaker, rosterNameList);
+    return resolution.status === "resolved" ? resolution.name : null;
+  };
 
   for (const b of segment.blockers) {
     if (b.confidence < 0 || b.confidence > 1) continue; // malformed, drop silently
@@ -247,7 +271,26 @@ function buildSegmentWrites(
       continue;
     }
 
-    writes.remarks.push({ summary: r.summary, unverified: tier === "unverified", confidence: r.confidence });
+    // Project-wise mode only (speakers is set by that path): the facilitator is
+    // never an assigned member, so a remark whose named speaker doesn't resolve
+    // to this project's roster is not a member's update. Enforced here in code
+    // because the prompt rule alone isn't reliable. A null speaker (an update
+    // that combines several people) is still allowed.
+    if (segment.speakers && r.speaker && resolveAuthor(r.speaker) === null) {
+      writes.pending_review_queue.push({
+        field_name: "remarks_log (non-member speaker)",
+        proposed_value: `${r.speaker}: ${r.summary}`,
+        confidence: r.confidence,
+      });
+      continue;
+    }
+
+    writes.remarks.push({
+      summary: r.summary,
+      author_name: resolveAuthor(r.speaker),
+      unverified: tier === "unverified",
+      confidence: r.confidence,
+    });
   }
 
   if (segment.stageChange) {
@@ -302,7 +345,7 @@ export type ApplyOutcome =
   | { status: "no_confident_match" };
 
 export async function applyExtractionResult(
-  result: ExtractionResult,
+  result: ApplicableExtractionResult,
   context: SyncContext,
   meta: {
     transcriptId: string;
@@ -328,7 +371,7 @@ export async function applyExtractionResult(
 
   const matchedSegments = mergeSegmentsByProject(
     result.segments.filter(
-      (s): s is ExtractionSegment & { projectId: string } =>
+      (s): s is SegmentWithMeta & { projectId: string } =>
         s.projectId !== null && s.projectMatchConfidence >= MIN_PROJECT_MATCH_CONFIDENCE
     )
   );
@@ -397,8 +440,15 @@ export function buildRawSnippet(transcript: FirefliesMeetingDetails): string {
     .slice(0, 500);
 }
 
-export function touchedProjectIds(result: ExtractionResult): string[] {
+// Only projects that were actually written to: segments dropped for a
+// low-confidence project match (below MIN_PROJECT_MATCH_CONFIDENCE) go to the
+// unmatched queue, so they must not trigger delay recompute or a snapshot.
+export function touchedProjectIds(result: ApplicableExtractionResult): string[] {
   return Array.from(
-    new Set(result.segments.map((s) => s.projectId).filter((id): id is string => id !== null))
+    new Set(
+      result.segments
+        .filter((s) => s.projectId !== null && s.projectMatchConfidence >= MIN_PROJECT_MATCH_CONFIDENCE)
+        .map((s) => s.projectId as string)
+    )
   );
 }

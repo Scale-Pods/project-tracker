@@ -58,13 +58,18 @@ export async function generateText(prompt: string): Promise<string> {
 // failures the prior Gemini integration had no retry for.
 export async function generateStructured<T extends z.ZodTypeAny>(
   prompt: string,
-  schema: T
+  schema: T,
+  // temperature: 0 for steps that must be repeatable (project-wise
+  // segmentation and extraction). Omitted = the API default, unchanged for
+  // every existing caller.
+  options?: { temperature?: number }
 ): Promise<z.infer<T>> {
   const client = getClient();
 
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 16000,
+    ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
     output_config: { format: zodOutputFormat(schema) },
     messages: [{ role: "user", content: prompt }],
   });
