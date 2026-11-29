@@ -178,7 +178,8 @@ export function validateEditProjectInput(input: EditProjectInput): {
 export type ClosureInput = {
   projectId: string;
   actualEndDate: string;
-  clientRating: number;
+  /** Optional: null means no client satisfaction score was given. */
+  clientRating: number | null;
   notes?: string;
   testimonialReceivedAssigneeIds?: string[];
 };
@@ -189,7 +190,7 @@ export type ClosureState = {
   fieldErrors?: Record<string, string>;
   project?: {
     actual_end_date: string;
-    client_rating: number;
+    client_rating: number | null;
     awaiting_closure_data: boolean;
   };
 };
@@ -204,14 +205,33 @@ export function validateClosureInput(input: ClosureInput): {
 
   if (!input.projectId) errors.projectId = "Project ID is required.";
   if (!input.actualEndDate) errors.actualEndDate = "Completion date is required.";
+  // The client satisfaction score is optional, but if one is given it must be
+  // a whole number from 1 to 10.
   if (
-    typeof input.clientRating !== "number" ||
-    Number.isNaN(input.clientRating) ||
-    input.clientRating < 1 ||
-    input.clientRating > 10
+    input.clientRating !== null &&
+    (!Number.isInteger(input.clientRating) || input.clientRating < 1 || input.clientRating > 10)
   ) {
-    errors.clientRating = "Select a valid client rating (1–10).";
+    errors.clientRating = "Client rating must be a whole number from 1 to 10.";
   }
 
   return { valid: Object.keys(errors).length === 0, errors };
 }
+
+// Result of marking a pending task done from the detail page. Lives here for
+// the same reason as the other action state types: a "use server" file may only
+// export async functions.
+export type CompleteTaskResult = { ok: true } | { ok: false; message: string };
+
+// Free-form per-project notes, edited from the project detail page. Stored in
+// projects.notes (the same column the onboarding form's optional Notes field
+// seeds).
+export const MAX_NOTES_LENGTH = 5000;
+
+export type NotesState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+  /** The notes text as last saved, so the form can tell if it has unsaved edits. */
+  notes?: string;
+};
+
+export const initialNotesState: NotesState = { status: "idle" };

@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { AddProjectModal } from "@/components/projects/AddProjectModal";
 import { TeamBandwidthModal } from "@/components/projects/TeamBandwidthModal";
-import { SaturdayOffModal } from "@/components/projects/SaturdayOffModal";
 import { FilterDropdown } from "@/components/projects/FilterDropdown";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ToastStack, type ToastMessage } from "@/components/ui/Toast";
 import { PRIORITY_OPTIONS } from "@/lib/validation";
 import {
   CANONICAL_STAGES,
-  type MemberSaturdayOff,
   type ProjectWithAssignees,
   type TeamMemberWorkload,
 } from "@/lib/types";
@@ -31,12 +29,10 @@ export function ProjectsExplorer({
   initialProjects,
   initialError,
   teamWorkload,
-  saturdayOff,
 }: {
   initialProjects: ProjectWithAssignees[];
   initialError?: string;
   teamWorkload: TeamMemberWorkload[];
-  saturdayOff: MemberSaturdayOff[];
 }) {
   const router = useRouter();
   const [projects, setProjects] = useState(initialProjects);
@@ -47,7 +43,6 @@ export function ProjectsExplorer({
   const [sort, setSort] = useState<SortOption>("updated_at");
   const [modalOpen, setModalOpen] = useState(false);
   const [bandwidthModalOpen, setBandwidthModalOpen] = useState(false);
-  const [saturdayOffModalOpen, setSaturdayOffModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastId = useRef(0);
 
@@ -122,13 +117,6 @@ export function ProjectsExplorer({
             </p>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSaturdayOffModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border-subtle px-5 py-2.5 text-sm font-medium text-text-primary transition-all duration-150 hover:-translate-y-0.5 hover:border-accent-primary/40"
-            >
-              Saturday eligibility
-            </button>
             <button
               type="button"
               onClick={() => setBandwidthModalOpen(true)}
@@ -258,11 +246,6 @@ export function ProjectsExplorer({
         workload={teamWorkload}
       />
 
-      <SaturdayOffModal
-        open={saturdayOffModalOpen}
-        onOpenChange={setSaturdayOffModalOpen}
-        members={saturdayOff}
-      />
     </div>
   );
 }

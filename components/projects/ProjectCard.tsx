@@ -8,6 +8,7 @@ import {
   formatDateRange,
   formatRelativeTime,
   computeTimelineProgress,
+  isProjectCompleted,
 } from "@/lib/format";
 import type { ProjectWithAssignees } from "@/lib/types";
 
@@ -25,7 +26,7 @@ export function ProjectCard({
   );
   const visibleAssignees = project.assignees.slice(0, 3);
   const overflowCount = project.assignees.length - visibleAssignees.length;
-  const isClosed = Boolean(project.actual_end_date);
+  const isClosed = isProjectCompleted(project);
 
   return (
     <Link
@@ -89,28 +90,11 @@ export function ProjectCard({
           )}
         </div>
 
-        {(project.latestUpdate || project.lastDiscussed) && (
-          <div className="mt-4 rounded-lg border border-border-subtle bg-surface-elevated/40 px-3 py-2">
-            <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
-              Latest update
-              {project.lastDiscussed && (
-                <span className="tracking-normal normal-case">
-                  {" · "}
-                  {formatDate(project.lastDiscussed.date)}
-                  {project.lastDiscussed.speakers.length > 0 &&
-                    ` · ${project.lastDiscussed.speakers.join(", ")}`}
-                </span>
-              )}
-            </p>
-            {project.latestUpdate && (
-              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-primary">
-                {project.latestUpdate.author && (
-                  <span className="font-medium">{project.latestUpdate.author}: </span>
-                )}
-                {project.latestUpdate.summary}
-              </p>
-            )}
-          </div>
+        {isClosed && project.actual_end_date && (
+          <p className="mt-4 text-xs text-status-good">
+            Completed on{" "}
+            <span className="font-medium">{formatDate(project.actual_end_date)}</span>
+          </p>
         )}
 
         <div className="mt-5 flex items-end justify-between gap-3">

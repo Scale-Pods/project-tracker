@@ -51,6 +51,23 @@ function buildSummaryPrompt({
         .join("\n")
     : "None recorded.";
 
+  // A completed project is a finished record: summarise the outcome, not the
+  // blockers and tasks that were open when work stopped (those are hidden on
+  // the page too and would only read as stale).
+  if (project.actual_end_date) {
+    const ratingLine =
+      project.client_rating !== null ? `Client satisfaction: ${project.client_rating}/10` : null;
+    return `You are writing a status summary for an internal project-tracking dashboard. This project is COMPLETED. Using ONLY the facts listed below, write a highly professional, well-structured, accurate summary of how the project went and its outcome in 80 words or fewer. Do not mention open blockers or pending tasks. Do not invent any detail not present below. Do not use markdown formatting. Return only the summary paragraph, nothing else.
+
+Project: ${project.project_name} (client: ${project.client_name})
+Completed on: ${project.actual_end_date}
+Final delay: ${project.dev_delay_days} day(s)
+Milestones: ${doneMilestones}/${milestones.length} done${ratingLine ? `\n${ratingLine}` : ""}
+
+Recent activity (most recent first):
+${recentActivity}`;
+  }
+
   return `You are writing a status summary for an internal project-tracking dashboard. Using ONLY the facts listed below, write a highly professional, well-structured, accurate, task-level summary of this project in 100 words or fewer. Cover ongoing activity, open blockers, and open pending tasks. Do not invent any detail not present below. Do not use markdown formatting. Return only the summary paragraph, nothing else.
 
 Project: ${project.project_name} (client: ${project.client_name})
@@ -86,6 +103,9 @@ export async function getProjectSummary(input: SummaryInput): Promise<SummaryRes
     return { ok: true, summary };
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error generating summary.";
+    // The page only shows a generic "unavailable" line, so log the real cause
+    // where it can be found in the server logs (this used to fail silently).
+    console.error(`getProjectSummary failed for ${input.project.id}: ${message}`);
     return { ok: false, message };
   }
 }

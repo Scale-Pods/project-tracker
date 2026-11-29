@@ -14,19 +14,26 @@ const BASE_SECTIONS = [
 
 // Sticky in-page nav on desktop, per Section 9.1 (hidden on mobile — normal
 // scroll instead). Highlights whichever section is currently in view.
+// Sections that exist only while a project is still in flight; a completed
+// project's page omits them, so the nav must too.
+const ACTIVE_ONLY_SECTION_IDS = new Set(["blockers", "tasks", "activity"]);
+
 export function SectionNav({
   showClosure,
   showPayout = false,
+  completed = false,
 }: {
   showClosure: boolean;
   showPayout?: boolean;
+  completed?: boolean;
 }) {
   const sections = useMemo(() => {
-    const withClosure = showClosure
-      ? [...BASE_SECTIONS, { id: "closure", label: "Closure" }]
+    const base = completed
+      ? BASE_SECTIONS.filter((s) => !ACTIVE_ONLY_SECTION_IDS.has(s.id))
       : BASE_SECTIONS;
+    const withClosure = showClosure ? [...base, { id: "closure", label: "Closure" }] : base;
     return showPayout ? [...withClosure, { id: "payout", label: "Payout" }] : withClosure;
-  }, [showClosure, showPayout]);
+  }, [showClosure, showPayout, completed]);
   const [active, setActive] = useState(sections[0].id);
 
   useEffect(() => {

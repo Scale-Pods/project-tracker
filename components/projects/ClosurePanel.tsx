@@ -32,19 +32,21 @@ export function ClosurePanel({
               </p>
             </div>
 
-            {rating !== null && (
-              <div className="flex flex-col items-end">
-                <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
-                  Client satisfaction
-                </p>
+            <div className="flex flex-col items-end">
+              <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+                Client satisfaction
+              </p>
+              {rating !== null ? (
                 <div className="mt-1 flex items-center gap-2">
                   <span className="text-3xl font-bold tabular-nums text-status-good">
                     {rating}
                   </span>
                   <span className="text-lg text-text-secondary">/10</span>
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="mt-1 text-base font-medium text-text-secondary">Not rated</p>
+              )}
+            </div>
           </div>
 
           {rating !== null && (
@@ -99,7 +101,7 @@ export function ClosurePanel({
                 This project is ready to close.
               </p>
               <p className="mt-1 text-xs text-text-secondary">
-                Submit the completion date, client rating and testimonial info to finalise the record.
+                Submit the completion date and testimonial info (and the client rating, if you have one) to finalise the record.
               </p>
             </div>
             <button
@@ -134,7 +136,7 @@ export function ClosurePanel({
           <div>
             <p className="text-sm text-text-primary font-medium">Mark this project as complete</p>
             <p className="mt-1 text-xs text-text-secondary">
-              Record the actual end date, client satisfaction score, and any closure notes.
+              Record the actual end date, an optional client satisfaction score, and any closure notes.
             </p>
           </div>
           <button

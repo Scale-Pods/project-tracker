@@ -8,7 +8,7 @@ type ColumnKey = "new" | "persisting" | "resolved";
 const COLUMNS: { key: ColumnKey; label: string; dot: string; empty: string }[] = [
   { key: "new", label: "New", dot: "bg-status-warn", empty: "No open blockers" },
   { key: "persisting", label: "Persisting", dot: "bg-status-bad", empty: "Nothing persisting" },
-  { key: "resolved", label: "Resolved", dot: "bg-status-good", empty: "Nothing resolved yet" },
+  { key: "resolved", label: "Resolved", dot: "bg-status-good", empty: "Nothing resolved recently" },
 ];
 
 export function BlockersSection({ blockers }: { blockers: Blocker[] }) {

@@ -152,80 +152,11 @@ export function toDateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-/** The Monday of the Monday-start week containing `now`. On a Sat/Sun, this
- * is the Monday that started the week just ending, not the upcoming one. */
-export function currentWeekMonday(now: Date = new Date()): Date {
-  const day = now.getDay(); // 0 = Sun ... 6 = Sat
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + mondayOffset);
-}
-
-/** The Friday of the Monday-start week containing `now`. On a Sat/Sun, this
- * is the Friday that just passed (the week's cutoff already happened); on a
- * weekday, it's the Friday still ahead in the same week. */
-export function currentWeekFriday(now: Date = new Date()): Date {
-  const monday = currentWeekMonday(now);
-  return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 4);
-}
-
-export type SaturdayOffTask = {
-  status: string;
-  first_mentioned_date: string;
-  completed_date: string | null;
-};
-
-/** Whether a task counts as still open at the close of `fridayKey`: it has
- * to have existed by then (a task first surfaced after this week's Friday
- * belongs to next week, not this one) and not have been marked done by then. */
-function wasOpenAsOfFriday(task: SaturdayOffTask, fridayKey: string): boolean {
-  if (task.first_mentioned_date > fridayKey) return false;
-  if (task.status.toLowerCase() !== "done") return true;
-  // Done, but only actually cleared *by* Friday if completed on or before it.
-  return Boolean(task.completed_date) && task.completed_date! > fridayKey;
-}
-
-/** Subset of `tasks` that were still open at the close of this week's Friday
- * (or the Friday just passed, on a Sat/Sun) — the set that blocks Saturday off. */
-export function filterOpenAsOfFriday<T extends SaturdayOffTask>(
-  tasks: T[],
-  now: Date = new Date()
-): T[] {
-  const fridayKey = toDateKey(currentWeekFriday(now));
-  return tasks.filter((t) => wasOpenAsOfFriday(t, fridayKey));
-}
-
-type CompletedThisWeekTask = { status: string; completed_date: string | null };
-
-/** Subset of `tasks` actually marked done within the current Monday-start
- * week (Monday through Friday) — the work that explains *why* someone is
- * clear, as opposed to tasks closed out in an earlier week. */
-export function filterCompletedThisWeek<T extends CompletedThisWeekTask>(
-  tasks: T[],
-  now: Date = new Date()
-): T[] {
-  const mondayKey = toDateKey(currentWeekMonday(now));
-  const fridayKey = toDateKey(currentWeekFriday(now));
-  return tasks.filter(
-    (t) =>
-      t.status.toLowerCase() === "done" &&
-      Boolean(t.completed_date) &&
-      t.completed_date! >= mondayKey &&
-      t.completed_date! <= fridayKey
-  );
-}
-
-/** Saturday-off eligibility for one person's pending tasks: eligible only
- * when nothing they own is left open as of this week's Friday close. Works
- * both as a live, updating projection during the week and as the settled
- * answer once Friday has actually passed. */
-export function computeSaturdayOff(
-  tasks: SaturdayOffTask[],
-  now: Date = new Date()
-): { eligible: boolean; openCount: number; friday: Date; saturday: Date } {
-  const friday = currentWeekFriday(now);
-  const saturday = new Date(friday.getFullYear(), friday.getMonth(), friday.getDate() + 1);
-  const openCount = filterOpenAsOfFriday(tasks, now).length;
-  return { eligible: openCount === 0, openCount, friday, saturday };
+/** A project is completed once it has an actual end date (set by the closure
+ * flow). Every "this project is done" decision in the UI goes through this so
+ * existing and future completed projects are treated identically. */
+export function isProjectCompleted(project: { actual_end_date: string | null }): boolean {
+  return Boolean(project.actual_end_date);
 }
 
 export function initialsFor(name: string): string {

@@ -26,8 +26,15 @@ export const SPEED_FACTOR_FLOOR = 0.75;
 /** Project Ownership Incentive: flat ₹1,000 per head, per client, per testimonial. */
 export const TESTIMONIAL_BONUS = 1000;
 
-/** Quality Bonus (B): client rating (1-10) mapped to a payout multiplier. */
-export function qualityFactor(rating: number): number {
+/**
+ * Quality Bonus (B): client rating (1-10) mapped to a payout multiplier.
+ *
+ * The rating is optional at closure. With no rating there is nothing to
+ * adjust the payout by, so the quality bonus does not apply and the factor is
+ * 100% — a project is never penalised for a score that was simply not collected.
+ */
+export function qualityFactor(rating: number | null): number {
+  if (rating === null) return 1;
   if (rating >= 8) return 1;
   if (rating === 7) return 0.8;
   if (rating === 6) return 0.5;
@@ -69,7 +76,8 @@ export type AssigneePayout = {
 export type PayoutBreakdown = {
   projectValue: number;
   incentivePool: number;
-  clientRating: number;
+  /** Null when no client satisfaction score was given at closure. */
+  clientRating: number | null;
   delayDays: number;
   qualityFactor: number;
   speedFactor: number;
@@ -78,14 +86,15 @@ export type PayoutBreakdown = {
 };
 
 /**
- * Returns null until closure data (completion date + client rating) exists —
- * before that, the Speed and Quality Bonus factors aren't yet determined.
+ * Returns null until the project is closed (completion date exists) — before
+ * that, the Speed Bonus isn't yet determined. The client rating is optional:
+ * without one the Quality Bonus simply doesn't apply (see qualityFactor).
  */
 export function computePayoutBreakdown(
   project: Project,
   assignees: ProjectAssignee[]
 ): PayoutBreakdown | null {
-  if (!project.actual_end_date || project.client_rating === null) return null;
+  if (!project.actual_end_date) return null;
 
   const incentivePool = project.project_value * INCENTIVE_POOL_RATE;
   const delayDays = closureDelayDays(project);

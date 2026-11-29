@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 
-const MODEL = "claude-haiku-4-5";
+const MODEL = "claude-haiku-5-5";
 
 // Client is constructed per-call (not module-scope) so a missing key
 // surfaces as a caught rejection at the call site, not a page-wide crash —
@@ -21,15 +21,16 @@ function getClient(): Anthropic {
 }
 
 // Plain-text generation for short, low-stakes output (the dashboard's
-// project-summary feature). Low effort keeps cost/latency down for a task
-// that's summarization, not judgment.
+// project-summary feature). No `effort` setting here on purpose: the current
+// model (Haiku 4.5) rejects it with a 400 ("This model does not support the
+// effort parameter"), which is what made every summary read "unavailable".
+// The prompt already caps the length, so cost/latency stay small anyway.
 export async function generateText(prompt: string): Promise<string> {
   const client = getClient();
 
   const response = await client.messages.create({
     model: MODEL,
-    max_tokens: 4096,
-    output_config: { effort: "low" },
+    max_tokens: 1024,
     messages: [{ role: "user", content: prompt }],
   });
 

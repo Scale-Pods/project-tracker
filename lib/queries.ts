@@ -1,19 +1,13 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/server-client";
-import {
-  computeBandwidthStatus,
-  computeSaturdayOff,
-  filterCompletedThisWeek,
-  filterOpenAsOfFriday,
-  resolveTimelineWindow,
-  toDateKey,
-} from "@/lib/format";
+import { computeBandwidthStatus, resolveTimelineWindow, toDateKey } from "@/lib/format";
 import { computeCurrentProgress, fetchProjectMeetingDates } from "@/lib/progress/current";
-import { isQuietlySettled } from "@/lib/staleness";
+import { partitionRemarks, partitionTasks, visibleBlockers } from "@/lib/retention";
 import type {
   BandwidthStatus,
-  MemberSaturdayOff,
+  LatestUpdate,
   ProjectDetail,
+  RemarksLogEntry,
   ProjectWithAssignees,
   TeamMemberWorkload,
   WorkloadProjectRef,
@@ -51,7 +45,7 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
 
   const projectIds = projects.map((p) => p.id);
 
-  const [assigneesRes, snapshotsRes, stageFractions, remarksRes, meetingLogRes] = await Promise.all([
+  const [assigneesRes, snapshotsRes, stageFractions] = await Promise.all([
     supabase.from("project_assignees").select("id, project_id, name").in("project_id", projectIds),
     supabase
       .from("progress_snapshots")
@@ -59,21 +53,6 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
       .in("project_id", projectIds)
       .order("as_of_date", { ascending: false }),
     getStageFractions(supabase),
-    // Newest-first, so the first row seen per project below is its latest
-    // update. "*" (not named columns) so this keeps working before the
-    // author_name migration is applied.
-    supabase
-      .from("remarks_log")
-      .select("*")
-      .in("project_id", projectIds)
-      .eq("source", "fireflies")
-      .order("created_at", { ascending: false })
-      .limit(projectIds.length * 25),
-    supabase
-      .from("project_meeting_log")
-      .select("project_id, meeting_date, speakers")
-      .in("project_id", projectIds)
-      .order("meeting_date", { ascending: false }),
   ]);
 
   if (assigneesRes.error) {
@@ -97,36 +76,12 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
     latestDpiByProject.set(s.project_id, s.low_signal ? null : Number(s.dpi));
   }
 
-  // The remark/meeting-log reads only decorate the card, so a failure (e.g. the
-  // project_meeting_log migration not applied yet) must not take the list down.
-  const latestUpdateByProject = new Map<string, NonNullable<ProjectWithAssignees["latestUpdate"]>>();
-  if (!remarksRes.error) {
-    for (const r of remarksRes.data ?? []) {
-      if (latestUpdateByProject.has(r.project_id)) continue;
-      latestUpdateByProject.set(r.project_id, {
-        summary: r.summary,
-        author: r.author_name ?? null,
-        created_at: r.created_at,
-      });
-    }
-  }
-
-  const lastDiscussedByProject = new Map<string, NonNullable<ProjectWithAssignees["lastDiscussed"]>>();
-  if (!meetingLogRes.error) {
-    for (const m of meetingLogRes.data ?? []) {
-      if (lastDiscussedByProject.has(m.project_id)) continue;
-      lastDiscussedByProject.set(m.project_id, { date: m.meeting_date, speakers: m.speakers ?? [] });
-    }
-  }
-
   const { fractionByStage, devBoundaryFraction } = stageFractions;
 
   return projects.map((p) => ({
     ...p,
     assignees: assigneesByProject.get(p.id) ?? [],
     developmentProgress: latestDpiByProject.get(p.id) ?? null,
-    latestUpdate: latestUpdateByProject.get(p.id) ?? null,
-    lastDiscussed: lastDiscussedByProject.get(p.id) ?? null,
     timelineWindow: resolveTimelineWindow(
       p,
       fractionByStage.get(p.stage) ?? devBoundaryFraction,
@@ -205,68 +160,39 @@ export async function getTeamWorkload(): Promise<TeamMemberWorkload[]> {
     .sort((a, b) => rank[a.bandwidth] - rank[b.bandwidth] || a.name.localeCompare(b.name));
 }
 
-// Saturday-off eligibility, aggregated across every project each person is
-// on (not just one project's card): a person is eligible only once nothing
-// they own is left open anywhere, as of this week's Friday close. Roster
-// comes from project_assignees (so someone with zero tasks ever still shows
-// up, correctly eligible), matched against pending_tasks.assignee_name.
-export async function getTeamSaturdayOff(): Promise<MemberSaturdayOff[]> {
-  const supabase = createServiceRoleClient();
+// The project's most recent meeting update: every Fireflies remark from the
+// newest meeting that has one, so each assigned member's update from that
+// stand-up shows together. Built from the *unfiltered* remarks so it never
+// goes blank just because older activity was quietly settled out of the log.
+// Dated to the meeting itself (processed_transcripts), not to when the sync
+// happened to process it.
+async function buildLatestUpdate(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  remarks: RemarksLogEntry[]
+): Promise<LatestUpdate | null> {
+  // `remarks` is newest-first.
+  const newest = remarks.find((r) => r.source === "fireflies");
+  if (!newest) return null;
 
-  const [assigneesRes, tasksRes, projectsRes] = await Promise.all([
-    supabase.from("project_assignees").select("name"),
-    supabase
-      .from("pending_tasks")
-      .select("id, assignee_name, description, status, first_mentioned_date, completed_date, project_id"),
-    supabase.from("projects").select("id, project_name"),
-  ]);
+  const meetingId = newest.source_meeting_id;
+  const entries = meetingId
+    ? remarks.filter((r) => r.source === "fireflies" && r.source_meeting_id === meetingId).reverse()
+    : [newest];
 
-  if (assigneesRes.error) throw new Error(assigneesRes.error.message);
-  if (tasksRes.error) throw new Error(tasksRes.error.message);
-  if (projectsRes.error) throw new Error(projectsRes.error.message);
-
-  const projectNameById = new Map((projectsRes.data ?? []).map((p) => [p.id, p.project_name] as const));
-
-  const tasksByName = new Map<string, NonNullable<typeof tasksRes.data>>();
-  for (const t of tasksRes.data ?? []) {
-    const list = tasksByName.get(t.assignee_name) ?? [];
-    list.push(t);
-    tasksByName.set(t.assignee_name, list);
+  let date = newest.created_at;
+  if (meetingId) {
+    const { data } = await supabase
+      .from("processed_transcripts")
+      .select("meeting_date")
+      .eq("fireflies_transcript_id", meetingId)
+      .maybeSingle();
+    if (data?.meeting_date) date = data.meeting_date;
   }
 
-  const names = new Set((assigneesRes.data ?? []).map((a) => a.name));
-
-  const members: MemberSaturdayOff[] = Array.from(names).map((name) => {
-    const memberTasks = tasksByName.get(name) ?? [];
-    const openTasks = filterOpenAsOfFriday(memberTasks);
-    const completedTasks = filterCompletedThisWeek(memberTasks);
-    const { saturday } = computeSaturdayOff(memberTasks);
-    const openProjectIds = Array.from(new Set(openTasks.map((t) => t.project_id)));
-
-    return {
-      name,
-      eligible: openTasks.length === 0,
-      openCount: openTasks.length,
-      saturdayDate: toDateKey(saturday),
-      openProjects: openProjectIds.map((id) => ({
-        id,
-        project_name: projectNameById.get(id) ?? "Unknown project",
-      })),
-      completedThisWeek: completedTasks.map((t) => ({
-        id: t.id,
-        description: t.description,
-        projectName: projectNameById.get(t.project_id) ?? "Unknown project",
-      })),
-    };
-  });
-
-  // People still owing work surface first, so the ones who need a nudge are visible immediately.
-  members.sort((a, b) => {
-    if (a.eligible !== b.eligible) return a.eligible ? 1 : -1;
-    return a.name.localeCompare(b.name);
-  });
-
-  return members;
+  return {
+    date,
+    entries: entries.map((e) => ({ author: e.author_name ?? null, summary: e.summary })),
+  };
 }
 
 // Full read-only state for one project, per Section 11.5's "one project's full
@@ -339,21 +265,19 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
     meetingDates,
   });
 
-  // Quietly drop old remarks-log activity that has gone undiscussed for
-  // QUIET_SETTLE_DAYS while the project kept meeting — presumed no longer
-  // current. The onboarding note is never hidden this way. Blockers and
-  // pending_tasks are no longer filtered here: lib/sync/prune-stale-items.ts
-  // (run daily by the cron) prunes them for real — a stale blocker or task is
-  // hard-deleted — so there's nothing left to hide.
+  // What the page SHOWS is only recent history (lib/retention.ts): resolved
+  // blockers for ~1.5 weeks, the activity log for the last week (max 6), and
+  // open tasks per member for the last week (max 6). Anything older is hidden
+  // here and actually deleted once newer items arrive
+  // (lib/sync/prune-recent-window.ts). The progress score above still reads the
+  // full, unfiltered history.
   const nowKey = toDateKey(new Date());
-  const settled = (lastMentioned: string) =>
-    isQuietlySettled(lastMentioned, meetingDates, nowKey);
 
-  const blockers = allBlockers;
-  const pendingTasks = allTasks;
-  const remarks = allRemarks.filter(
-    (r) => r.source === "manual_onboarding" || !settled(toDateKey(new Date(r.created_at)))
-  );
+  const blockers = visibleBlockers(allBlockers, nowKey);
+  const pendingTasks = partitionTasks(allTasks, nowKey).visible;
+  const remarks = partitionRemarks(allRemarks, Date.now()).visible;
+
+  const latestUpdate = await buildLatestUpdate(supabase, allRemarks);
 
   return {
     project,
@@ -362,6 +286,7 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
     pendingTasks,
     milestones,
     remarks,
+    latestUpdate,
     timelineWindow: resolveTimelineWindow(
       project,
       fractionByStage.get(project.stage) ?? devBoundaryFraction,

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/sync/segment-validation.test.ts"
+    "test": "node --test lib/sync/segment-validation.test.ts lib/retention.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.120.0",

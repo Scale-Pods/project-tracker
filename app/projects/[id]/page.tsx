@@ -14,6 +14,7 @@ import { ClosurePanel } from "@/components/projects/ClosurePanel";
 import { PayoutBreakdownSection } from "@/components/projects/PayoutBreakdownSection";
 import { SectionNav } from "@/components/projects/SectionNav";
 import { DetailErrorBanner } from "@/components/projects/DetailErrorBanner";
+import { isProjectCompleted } from "@/lib/format";
 
 // Automation writes to this project's child tables outside of any user
 // click, so the detail page must reflect the live database on every request.
@@ -50,26 +51,43 @@ export default async function ProjectDetailPage({
 
   if (!detail) notFound();
 
-  const { project, assignees, blockers, pendingTasks, milestones, remarks, timelineWindow, progress } =
-    detail;
+  const {
+    project,
+    assignees,
+    blockers,
+    pendingTasks,
+    milestones,
+    remarks,
+    latestUpdate,
+    timelineWindow,
+    progress,
+  } = detail;
+
+  // A completed project is a finished record: its day-to-day activity (blockers,
+  // pending tasks, activity log) is hidden, and the completion date is shown
+  // instead. The summary, progress, team, closure and payout stay.
+  const completed = isProjectCompleted(project);
 
   const hasUnverified =
     project.unverified ||
-    blockers.some((b) => b.unverified) ||
-    pendingTasks.some((t) => t.unverified) ||
-    remarks.some((r) => r.unverified);
+    (!completed &&
+      (blockers.some((b) => b.unverified) ||
+        pendingTasks.some((t) => t.unverified) ||
+        remarks.some((r) => r.unverified)));
 
-  const showPayout = Boolean(project.actual_end_date) && project.client_rating !== null;
+  // The payout needs only the completion date: the client rating is optional,
+  // and a project closed without one is paid with no quality adjustment.
+  const showPayout = completed;
 
   // Closure section always shown so any project can be manually closed from the UI.
   // SectionNav "Closure" link also always shown.
   return (
     <div className="mx-auto max-w-[1400px] px-6 py-10 sm:px-10">
       <div className="grid gap-8 lg:grid-cols-[200px_1fr]">
-        <SectionNav showClosure={true} showPayout={showPayout} />
+        <SectionNav showClosure={true} showPayout={showPayout} completed={completed} />
 
         <div className="min-w-0 space-y-10">
-          <ProjectHeader project={project} assignees={assignees} />
+          <ProjectHeader project={project} assignees={assignees} latestUpdate={latestUpdate} />
           <Suspense fallback={<ProjectSummarySkeleton />}>
             <ProjectSummarySection
               project={project}
@@ -87,9 +105,13 @@ export default async function ProjectDetailPage({
             timelineWindow={timelineWindow}
           />
           <TeamSection assignees={assignees} />
-          <BlockersSection blockers={blockers} />
-          <PendingTasksSection tasks={pendingTasks} />
-          <ActivityLog remarks={remarks} />
+          {!completed && (
+            <>
+              <BlockersSection blockers={blockers} />
+              <PendingTasksSection tasks={pendingTasks} projectId={project.id} />
+              <ActivityLog remarks={remarks} />
+            </>
+          )}
           <ClosurePanel project={project} assignees={assignees} />
           {showPayout && <PayoutBreakdownSection project={project} assignees={assignees} />}
 

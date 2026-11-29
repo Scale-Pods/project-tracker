@@ -6,7 +6,7 @@ import { fetchProjectMeetingDates } from "@/lib/progress/current";
 // "not mentioned in the last N meetings" is even a meaningful judgment —
 // below this, pruning is skipped entirely for that project. Exported so a
 // change to the threshold is a one-line reviewable diff (same rationale as
-// QUIET_SETTLE_DAYS in lib/staleness.ts and STALE_DAYS in lib/progress/compute.ts).
+// the retention constants in lib/retention.ts and STALE_DAYS in lib/progress/compute.ts).
 export const STALE_MEETING_WINDOW = 6;
 
 async function prune(projectIds: string[] | null): Promise<void> {

@@ -38,8 +38,8 @@ export function ActivityLog({ remarks }: { remarks: RemarksLogEntry[] }) {
 
       {remarks.length === 0 ? (
         <EmptyState
-          title="No activity yet"
-          description="Notes from onboarding and meeting updates will show up here as they come in."
+          title="No recent activity"
+          description="Meeting updates from the past week show up here as they come in (up to 6 entries). Older ones are cleared to make room."
         />
       ) : (
         <ol className="relative space-y-6 border-l border-border-subtle pl-6">

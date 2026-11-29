@@ -9,7 +9,7 @@ ScalePods runs an automated pipeline that listens to Fireflies meeting transcrip
 - **Add a project** — a short onboarding form seeds a new project, its team, and the first activity log entry.
 - **Track it live** — every project's health (On Track / At Risk / Delayed), blockers, open tasks, and milestone progress update automatically as the automation pipeline writes to the database, with an AI-generated status summary rendered on each visit.
 - **Close it out** — a closure flow captures the actual end date and client rating, which drives an itemized incentive payout breakdown per team member.
-- **Manage the team** — dashboards for per-person project bandwidth (lead vs. support load) and weekly Saturday-off eligibility, computed from the same live task data.
+- **Manage the team** — a dashboard for per-person project bandwidth (lead vs. support load), computed from the same live project data.
 
 The dashboard never re-interprets or overrides what the automation writes — AI-derived fields (status, blockers, tasks, remarks) are shown exactly as extracted, including a confidence flag when the pipeline itself was unsure.
 

@@ -14,8 +14,8 @@ import {
 // stale-task heuristic); everything else is passed in.
 
 /** Sorted YYYY-MM-DD dates of every processed Fireflies meeting that touched
- * this project. Used both by the DPI stale-task heuristic and by the detail
- * page's quiet-settle filter (lib/staleness.ts) — fetch once, pass to both.
+ * this project. Used by the DPI stale-task heuristic and the staleness window
+ * in lib/sync/prune-stale-items.ts.
  *
  * Union of two sources: project_meeting_log (explicit "this project was
  * discussed", written by project-wise sync) and, for history before that

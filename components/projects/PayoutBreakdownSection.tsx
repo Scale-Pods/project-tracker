@@ -23,8 +23,9 @@ function StatTile({
   );
 }
 
-// Shown once closure data (completion date + client rating) exists, directly
-// below the Closure panel — a plain in-page section, no modal.
+// Shown once the project is closed (completion date exists), directly below the
+// Closure panel — a plain in-page section, no modal. The client rating is
+// optional; without one the quality bonus is simply not applied.
 export function PayoutBreakdownSection({
   project,
   assignees,
@@ -57,7 +58,11 @@ export function PayoutBreakdownSection({
         <StatTile
           label="Quality bonus"
           value={`${Math.round(qualityFactor * 100)}%`}
-          hint={`Client rating ${breakdown.clientRating}/10`}
+          hint={
+            breakdown.clientRating === null
+              ? "No client rating given — no reduction applied"
+              : `Client rating ${breakdown.clientRating}/10`
+          }
         />
         <StatTile
           label="Speed bonus"

@@ -41,8 +41,9 @@ function StarRating({
             type="button"
             onMouseEnter={() => setHovered(v)}
             onMouseLeave={() => setHovered(0)}
-            onClick={() => onChange(v)}
+            onClick={() => onChange(v === value ? 0 : v)}
             aria-label={`Rate ${v} out of 10`}
+            aria-pressed={v === value}
             className={`flex h-9 w-9 flex-1 items-center justify-center rounded-xl text-sm font-bold transition-all duration-150 ${
               v <= displayVal
                 ? `${colorForVal(v)} bg-current/20 scale-105 shadow-[0_0_12px_-3px_currentColor]`
@@ -55,11 +56,20 @@ function StarRating({
       </div>
       <div className="flex items-center justify-between text-xs">
         <span className="text-text-secondary">1 = Very poor</span>
-        <span className={`font-semibold ${colorForVal(displayVal)}`}>
-          {displayVal > 0 ? `${displayVal}/10 — ${labelFor(displayVal)}` : "Select a rating"}
+        <span className={displayVal > 0 ? `font-semibold ${colorForVal(displayVal)}` : "text-text-secondary"}>
+          {displayVal > 0 ? `${displayVal}/10 — ${labelFor(displayVal)}` : "No rating selected"}
         </span>
         <span className="text-text-secondary">10 = Excellent</span>
       </div>
+      {value > 0 && (
+        <button
+          type="button"
+          onClick={() => onChange(0)}
+          className="text-xs text-text-secondary underline-offset-2 transition-colors hover:text-text-primary hover:underline"
+        >
+          Clear rating
+        </button>
+      )}
     </div>
   );
 }
@@ -185,7 +195,8 @@ export function ClosureModal({
         {/* Form */}
         <form action={formAction} className="flex-1 overflow-y-auto">
           <input type="hidden" name="projectId" value={project.id} />
-          <input type="hidden" name="clientRating" value={clientRating} />
+          {/* Empty string = not rated (the score is optional). */}
+          <input type="hidden" name="clientRating" value={clientRating > 0 ? clientRating : ""} />
           {selectedAssignees.map((id) => (
             <input key={id} type="hidden" name="testimonialAssigneeId" value={id} />
           ))}
@@ -227,8 +238,13 @@ export function ClosureModal({
             <div>
               <label className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-text-secondary uppercase">
                 Client Satisfaction Score
-                <span className="text-status-bad">*</span>
+                <span className="text-text-secondary/50 ml-1 font-normal normal-case tracking-normal">
+                  — optional
+                </span>
               </label>
+              <p className="mt-1 text-xs text-text-secondary">
+                If you skip this, the payout is not reduced: it stays the same as a project rated 8 or higher.
+              </p>
               <div className="mt-3">
                 <StarRating value={clientRating} onChange={setClientRating} />
                 {errors.clientRating && (
@@ -332,7 +348,7 @@ export function ClosureModal({
               </button>
               <button
                 type="submit"
-                disabled={pending || clientRating === 0}
+                disabled={pending}
                 className="inline-flex items-center gap-2 rounded-xl bg-status-good px-6 py-2 text-sm font-bold text-[#04140f] shadow-[0_0_20px_-4px_rgba(52,217,164,0.6)] transition-all hover:shadow-[0_0_30px_-2px_rgba(52,217,164,0.8)] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
               >
                 {pending ? (

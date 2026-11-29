@@ -12,6 +12,7 @@ import type { FirefliesMeetingDetails, FirefliesMeetingSummary } from "@/lib/fir
 import type { SyncContext } from "@/lib/sync/fetch-sync-context";
 import { applyExtractionResult, buildRawSnippet, touchedProjectIds } from "@/lib/sync/apply-writes";
 import { recomputeDelayForProjects } from "@/lib/sync/recompute-delay";
+import { pruneRecentWindowForProjects } from "@/lib/sync/prune-recent-window";
 import { writeSnapshotForProject } from "@/lib/progress/snapshot";
 import type { SyncRunTrigger } from "@/lib/types";
 
@@ -123,6 +124,17 @@ export async function processTranscript(
 
     if (outcome.status === "success") {
       const touched = touchedProjectIds(result);
+      // New items just landed for these projects: delete last week's oldest
+      // activity-log entries and member tasks to make room for this week's.
+      // A pruning failure must not fail a transcript that was already applied.
+      try {
+        await pruneRecentWindowForProjects(touched);
+      } catch (err) {
+        console.error(
+          `processTranscript: prune-recent-window failed for ${transcriptId}:`,
+          err instanceof Error ? err.message : err
+        );
+      }
       await recomputeDelayForProjects(touched);
       // Capture a DPI point for each touched project, dated to this meeting.
       // writeSnapshotForProject swallows its own errors — a snapshot failure

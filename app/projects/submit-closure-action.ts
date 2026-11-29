@@ -19,7 +19,10 @@ export async function submitClosure(
   const notes = String(formData.get("notes") ?? "").trim();
   const testimonialAssigneeIds = formData.getAll("testimonialAssigneeId").map(String);
 
-  const clientRating = Number(clientRatingStr);
+  // The score is optional: an empty field means "not rated" (stored as NULL),
+  // which also clears a rating given on an earlier save. Anything non-empty
+  // must parse to a valid 1-10 whole number or validation rejects it.
+  const clientRating = clientRatingStr === "" ? null : Number(clientRatingStr);
 
   const input: ClosureInput = {
     projectId,
@@ -111,7 +114,7 @@ export async function submitClosure(
     message: "Project closure details saved successfully.",
     project: {
       actual_end_date: updatedProject.actual_end_date!,
-      client_rating: updatedProject.client_rating!,
+      client_rating: updatedProject.client_rating,
       awaiting_closure_data: updatedProject.awaiting_closure_data,
     },
   };

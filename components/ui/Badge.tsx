@@ -110,29 +110,6 @@ export function BandwidthBadge({ status }: { status: BandwidthStatus }) {
   return <Badge tone={BANDWIDTH_TONE[status]}>{BANDWIDTH_LABEL[status]}</Badge>;
 }
 
-const shortDateFormatter = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" });
-
-/** Cross-project weekly signal: whether this person has cleared everything
- * they own, everywhere, as of this week's Friday — i.e. Saturday eligible. */
-export function SaturdayOffBadge({
-  eligible,
-  openCount,
-  saturday,
-}: {
-  eligible: boolean;
-  openCount: number;
-  saturday: Date;
-}) {
-  const dateLabel = shortDateFormatter.format(saturday);
-  return (
-    <Badge tone={eligible ? "good" : "muted"}>
-      {eligible
-        ? `Eligible · ${dateLabel}`
-        : `${openCount} pending · ${dateLabel}`}
-    </Badge>
-  );
-}
-
 /** Small dashed-outline flag for any row carrying an AI confidence tag. */
 export function UnverifiedFlag({ className = "" }: { className?: string }) {
   return (

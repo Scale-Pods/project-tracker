@@ -2,16 +2,21 @@ import Link from "next/link";
 import { StatusBadge, PriorityBadge, StageBadge, UnverifiedFlag } from "@/components/ui/Badge";
 import { TruncatedText } from "@/components/ui/TruncatedText";
 import { EditProjectButton } from "@/components/projects/EditProjectButton";
-import { formatCurrency, formatDate, formatDateRange } from "@/lib/format";
-import type { Project, ProjectAssignee } from "@/lib/types";
+import { ProjectNotes } from "@/components/projects/ProjectNotes";
+import { formatCurrency, formatDate, formatDateRange, isProjectCompleted } from "@/lib/format";
+import type { LatestUpdate, Project, ProjectAssignee } from "@/lib/types";
 
 export function ProjectHeader({
   project,
   assignees,
+  latestUpdate,
 }: {
   project: Project;
   assignees: ProjectAssignee[];
+  latestUpdate: LatestUpdate | null;
 }) {
+  const completed = isProjectCompleted(project);
+
   return (
     <header
       id="overview"
@@ -78,8 +83,62 @@ export function ProjectHeader({
           <Stat label="Added on" value={formatDate(project.created_at)} />
           <Stat label="Last updated" value={formatDate(project.updated_at)} />
         </div>
+
+        <div className="mt-6 grid gap-4 border-t border-border-subtle pt-6 lg:grid-cols-2">
+          {completed && project.actual_end_date ? (
+            <div className="rounded-xl border border-status-good/40 bg-status-good/10 p-4">
+              <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+                Project completed
+              </p>
+              <p className="mt-1.5 text-lg font-semibold text-status-good">
+                Completed on {formatDate(project.actual_end_date)}
+              </p>
+            </div>
+          ) : (
+            <LatestUpdateBlock latestUpdate={latestUpdate} />
+          )}
+
+          <ProjectNotes projectId={project.id} initialNotes={project.notes} />
+        </div>
       </div>
     </header>
+  );
+}
+
+const MAX_UPDATE_ENTRIES = 4;
+
+// The most recent meeting's updates, one line per member — shown inside the
+// header card. Hidden for completed projects (they show the completion date instead).
+function LatestUpdateBlock({ latestUpdate }: { latestUpdate: LatestUpdate | null }) {
+  return (
+    <div className="rounded-xl border border-border-subtle bg-surface-elevated/40 p-4">
+      <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+        Latest update
+        {latestUpdate && (
+          <span className="tracking-normal normal-case"> · {formatDate(latestUpdate.date)}</span>
+        )}
+      </p>
+
+      {latestUpdate ? (
+        <>
+          <ul className="mt-2 space-y-2">
+            {latestUpdate.entries.slice(0, MAX_UPDATE_ENTRIES).map((entry, i) => (
+              <li key={i} className="text-sm leading-relaxed text-text-primary">
+                {entry.author && <span className="font-medium">{entry.author}: </span>}
+                {entry.summary}
+              </li>
+            ))}
+          </ul>
+          {latestUpdate.entries.length > MAX_UPDATE_ENTRIES && (
+            <p className="mt-2 text-[11px] text-text-secondary">
+              +{latestUpdate.entries.length - MAX_UPDATE_ENTRIES} more in the Activity Log
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-text-secondary">No meeting updates yet.</p>
+      )}
+    </div>
   );
 }
 

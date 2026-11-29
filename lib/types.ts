@@ -218,12 +218,14 @@ export type ProjectWithAssignees = Project & {
   // Latest persisted Development Progress Index; null when the project has no
   // snapshot yet or is still in the low-signal state. See lib/progress/.
   developmentProgress: number | null;
-  // Most recent Fireflies update on the project and who gave it (project-wise
-  // sync). Absent/null for a project with no meeting updates yet.
-  latestUpdate?: { summary: string; author: string | null; created_at: string } | null;
-  // Most recent meeting in which the project was explicitly discussed, and the
-  // assigned members who spoke. Null until project_meeting_log has a row.
-  lastDiscussed?: { date: string; speakers: string[] } | null;
+};
+
+// The project's most recent meeting update, shown in the detail page's header
+// card: every member's update from the newest meeting that has one.
+export type LatestUpdate = {
+  /** YYYY-MM-DD meeting date (falls back to the remark's timestamp). */
+  date: string;
+  entries: { author: string | null; summary: string }[];
 };
 
 // Team bandwidth model: each person is meant to be payout_role "Owner" (lead)
@@ -240,20 +242,6 @@ export type TeamMemberWorkload = {
   bandwidth: BandwidthStatus;
 };
 
-// Saturday-off eligibility, aggregated across every project a person is on
-// (not scoped to a single project) — someone is only eligible once nothing
-// they own is left open anywhere as of this week's Friday close.
-export type MemberSaturdayOff = {
-  name: string;
-  eligible: boolean;
-  openCount: number;
-  saturdayDate: string;
-  openProjects: Pick<Project, "id" | "project_name">[];
-  // What they actually cleared this week, across every project — the "why"
-  // behind an eligible verdict.
-  completedThisWeek: { id: string; description: string; projectName: string }[];
-};
-
 // Everything the detail page needs for one project, fetched in parallel.
 export type ProjectDetail = {
   project: Project;
@@ -262,6 +250,7 @@ export type ProjectDetail = {
   pendingTasks: PendingTask[];
   milestones: Milestone[];
   remarks: RemarksLogEntry[];
+  latestUpdate: LatestUpdate | null;
   timelineWindow: TimelineWindow;
   // Development Progress Index: `current` recomputed live from the rows above
   // (never lags the last snapshot), `series` the persisted history for the
