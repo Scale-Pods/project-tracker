@@ -5,10 +5,11 @@ import type { Blocker } from "@/lib/types";
 
 type ColumnKey = "new" | "persisting" | "resolved";
 
+// `blockers` is already limited to the last 7 days (lib/retention.ts).
 const COLUMNS: { key: ColumnKey; label: string; dot: string; empty: string }[] = [
-  { key: "new", label: "New", dot: "bg-status-warn", empty: "No open blockers" },
-  { key: "persisting", label: "Persisting", dot: "bg-status-bad", empty: "Nothing persisting" },
-  { key: "resolved", label: "Resolved", dot: "bg-status-good", empty: "Nothing resolved recently" },
+  { key: "new", label: "New", dot: "bg-status-warn", empty: "No new blockers this week" },
+  { key: "persisting", label: "Persisting", dot: "bg-status-bad", empty: "None persisting this week" },
+  { key: "resolved", label: "Resolved", dot: "bg-status-good", empty: "None resolved this week" },
 ];
 
 export function BlockersSection({ blockers }: { blockers: Blocker[] }) {

@@ -58,6 +58,7 @@ export default async function ProjectDetailPage({
     pendingTasks,
     milestones,
     remarks,
+    comments,
     latestUpdate,
     timelineWindow,
     progress,
@@ -87,7 +88,12 @@ export default async function ProjectDetailPage({
         <SectionNav showClosure={true} showPayout={showPayout} completed={completed} />
 
         <div className="min-w-0 space-y-10">
-          <ProjectHeader project={project} assignees={assignees} latestUpdate={latestUpdate} />
+          <ProjectHeader
+            project={project}
+            assignees={assignees}
+            latestUpdate={latestUpdate}
+            comments={comments}
+          />
           <Suspense fallback={<ProjectSummarySkeleton />}>
             <ProjectSummarySection
               project={project}

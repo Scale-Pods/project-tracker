@@ -222,16 +222,17 @@ export function validateClosureInput(input: ClosureInput): {
 // export async functions.
 export type CompleteTaskResult = { ok: true } | { ok: false; message: string };
 
-// Free-form per-project notes, edited from the project detail page. Stored in
-// projects.notes (the same column the onboarding form's optional Notes field
-// seeds).
-export const MAX_NOTES_LENGTH = 5000;
+// Comments on a project, posted from the detail page. Each one is a new row;
+// existing comments are never edited or deleted.
+export const MAX_COMMENT_LENGTH = 5000;
 
-export type NotesState = {
+export type CommentState = {
   status: "idle" | "error" | "success";
   message?: string;
-  /** The notes text as last saved, so the form can tell if it has unsaved edits. */
-  notes?: string;
 };
 
-export const initialNotesState: NotesState = { status: "idle" };
+export const initialCommentState: CommentState = { status: "idle" };
+
+// Result of a one-off server action called directly from a client component
+// (editing or deleting a comment, deleting a pending task).
+export type ActionResult = { ok: true } | { ok: false; message: string };

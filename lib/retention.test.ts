@@ -10,23 +10,19 @@ const daysAgoTs = (d: number, id = "") => new Date(NOW_MS - d * 86_400_000).toIS
 const daysAgoKey = (d: number) => new Date(Date.parse(NOW_KEY) - d * 86_400_000).toISOString().slice(0, 10);
 
 // --- blockers ---
-test("visibleBlockers: open always shown; resolved only within 7 days", () => {
+test("visibleBlockers: shows blockers first raised within 7 days, any status", () => {
   const blockers = [
-    { id: "open", status: "persisting", resolved_date: null, last_mentioned_date: daysAgoKey(60) },
-    { id: "new", status: "new", resolved_date: null, last_mentioned_date: daysAgoKey(1) },
-    { id: "r3", status: "resolved", resolved_date: daysAgoKey(3), last_mentioned_date: daysAgoKey(3) },
-    { id: "r7", status: "resolved", resolved_date: daysAgoKey(7), last_mentioned_date: daysAgoKey(7) },
-    { id: "r8", status: "resolved", resolved_date: daysAgoKey(8), last_mentioned_date: daysAgoKey(8) },
-    { id: "r90", status: "resolved", resolved_date: daysAgoKey(90), last_mentioned_date: daysAgoKey(90) },
+    { id: "new-today", status: "new", first_seen_date: daysAgoKey(0) },
+    { id: "persisting-7d", status: "persisting", first_seen_date: daysAgoKey(7) },
+    { id: "resolved-3d", status: "resolved", first_seen_date: daysAgoKey(3) },
+    { id: "persisting-8d", status: "persisting", first_seen_date: daysAgoKey(8) },
+    { id: "resolved-old", status: "resolved", first_seen_date: daysAgoKey(120) },
+    { id: "open-old", status: "persisting", first_seen_date: daysAgoKey(200) },
   ];
   assert.deepEqual(
     visibleBlockers(blockers, NOW_KEY).map((b) => b.id),
-    ["open", "new", "r3", "r7"]
+    ["new-today", "persisting-7d", "resolved-3d"]
   );
-});
-
-test("visibleBlockers: resolved with no dates at all is hidden", () => {
-  assert.equal(visibleBlockers([{ status: "resolved", resolved_date: null, last_mentioned_date: null }], NOW_KEY).length, 0);
 });
 
 // --- activity log ---

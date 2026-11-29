@@ -2,18 +2,20 @@ import Link from "next/link";
 import { StatusBadge, PriorityBadge, StageBadge, UnverifiedFlag } from "@/components/ui/Badge";
 import { TruncatedText } from "@/components/ui/TruncatedText";
 import { EditProjectButton } from "@/components/projects/EditProjectButton";
-import { ProjectNotes } from "@/components/projects/ProjectNotes";
+import { ProjectComments } from "@/components/projects/ProjectComments";
 import { formatCurrency, formatDate, formatDateRange, isProjectCompleted } from "@/lib/format";
-import type { LatestUpdate, Project, ProjectAssignee } from "@/lib/types";
+import type { LatestUpdate, Project, ProjectAssignee, ProjectComment } from "@/lib/types";
 
 export function ProjectHeader({
   project,
   assignees,
   latestUpdate,
+  comments,
 }: {
   project: Project;
   assignees: ProjectAssignee[];
   latestUpdate: LatestUpdate | null;
+  comments: ProjectComment[];
 }) {
   const completed = isProjectCompleted(project);
 
@@ -98,7 +100,7 @@ export function ProjectHeader({
             <LatestUpdateBlock latestUpdate={latestUpdate} />
           )}
 
-          <ProjectNotes projectId={project.id} initialNotes={project.notes} />
+          <ProjectComments projectId={project.id} comments={comments} />
         </div>
       </div>
     </header>

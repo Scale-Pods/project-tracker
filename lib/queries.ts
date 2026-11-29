@@ -279,6 +279,14 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
 
   const latestUpdate = await buildLatestUpdate(supabase, allRemarks);
 
+  // Comments are never windowed or hidden: the whole thread is kept, newest first.
+  const commentsRes = await supabase
+    .from("project_comments")
+    .select("id, project_id, body, created_at, edited_at")
+    .eq("project_id", id)
+    .order("created_at", { ascending: false });
+  if (commentsRes.error) throw new Error(commentsRes.error.message);
+
   return {
     project,
     assignees: assigneesRes.data ?? [],
@@ -286,6 +294,7 @@ export async function getProjectDetail(id: string): Promise<ProjectDetail | null
     pendingTasks,
     milestones,
     remarks,
+    comments: commentsRes.data ?? [],
     latestUpdate,
     timelineWindow: resolveTimelineWindow(
       project,

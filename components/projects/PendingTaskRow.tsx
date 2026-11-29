@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { completeTask } from "@/app/projects/complete-task-action";
+import { deletePendingTask } from "@/app/projects/delete-task-action";
 import { UnverifiedFlag } from "@/components/ui/Badge";
 import { daysBetween, formatDate } from "@/lib/format";
 import type { PendingTask } from "@/lib/types";
@@ -27,7 +28,28 @@ export function PendingTaskRow({ task, projectId }: { task: TaskForRow; projectI
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  async function handleDelete() {
+    setError(null);
+    setDeleting(true);
+    let result: Awaited<ReturnType<typeof deletePendingTask>>;
+    try {
+      result = await deletePendingTask(task.id, projectId);
+    } catch {
+      result = { ok: false, message: "Couldn't reach the server. Try again." };
+    }
+    if (!result.ok) {
+      setDeleting(false);
+      setConfirmingDelete(false);
+      setError(result.message);
+      return;
+    }
+    setPhase("gone");
+    router.refresh();
+  }
 
   useEffect(() => {
     return () => {
@@ -110,7 +132,39 @@ export function PendingTaskRow({ task, projectId }: { task: TaskForRow; projectI
         )}
       </div>
 
-      {task.unverified && <UnverifiedFlag />}
+      <div className="flex shrink-0 items-start gap-2">
+        {task.unverified && <UnverifiedFlag />}
+        {!done &&
+          (confirmingDelete ? (
+            <span className="flex items-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleting}
+                className="rounded-lg px-2 py-1 font-medium text-status-bad transition-colors hover:bg-status-bad/10 disabled:opacity-50"
+              >
+                {deleting ? "Deleting…" : "Yes, delete"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(false)}
+                disabled={deleting}
+                className="rounded-lg px-2 py-1 text-text-secondary transition-colors hover:text-text-primary"
+              >
+                Keep
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              aria-label={`Delete task: ${task.description}`}
+              className="rounded-lg px-2 py-1 text-[11px] text-text-secondary transition-colors hover:text-status-bad"
+            >
+              Delete
+            </button>
+          ))}
+      </div>
     </div>
   );
 }

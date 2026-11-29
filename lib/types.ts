@@ -220,6 +220,17 @@ export type ProjectWithAssignees = Project & {
   developmentProgress: number | null;
 };
 
+// One comment in a project's running comment thread. Append-only: written once
+// from the detail page and never edited or deleted.
+export type ProjectComment = {
+  id: string;
+  project_id: string;
+  body: string;
+  created_at: string;
+  /** Set when the comment was last edited; null if never edited. */
+  edited_at: string | null;
+};
+
 // The project's most recent meeting update, shown in the detail page's header
 // card: every member's update from the newest meeting that has one.
 export type LatestUpdate = {
@@ -250,6 +261,7 @@ export type ProjectDetail = {
   pendingTasks: PendingTask[];
   milestones: Milestone[];
   remarks: RemarksLogEntry[];
+  comments: ProjectComment[];
   latestUpdate: LatestUpdate | null;
   timelineWindow: TimelineWindow;
   // Development Progress Index: `current` recomputed live from the rows above
@@ -360,6 +372,12 @@ export type Database = {
         Insert: Partial<AuditLogEntry> &
           Pick<AuditLogEntry, "project_id" | "field_changed" | "source">;
         Update: Partial<AuditLogEntry>;
+        Relationships: [];
+      };
+      project_comments: {
+        Row: ProjectComment;
+        Insert: Pick<ProjectComment, "project_id" | "body"> & Partial<ProjectComment>;
+        Update: Partial<Pick<ProjectComment, "body" | "edited_at">>;
         Relationships: [];
       };
       project_meeting_log: {

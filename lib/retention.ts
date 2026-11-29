@@ -5,13 +5,14 @@
 // about which items are "current".
 //
 // The rules (all "recent" means within the last week):
-//   - Resolved blockers stay visible for 7 days after they were resolved.
+//   - Blockers show only if they were first raised in the last 7 days, whatever
+//     their status (new, persisting or resolved).
 //   - Activity log: only the last week, at most 6 entries.
 //   - Pending tasks: per team member, only the last week, at most 6 open tasks.
 // Hiding is by time; deletion happens only when something new has arrived, so
 // the oldest items are removed to make room for the current week's.
 
-export const RESOLVED_BLOCKER_VISIBLE_DAYS = 7;
+export const BLOCKER_WINDOW_DAYS = 7;
 export const ACTIVITY_WINDOW_DAYS = 7;
 export const ACTIVITY_MAX_ENTRIES = 6;
 export const TASK_WINDOW_DAYS = 7;
@@ -34,20 +35,14 @@ function parseTimestamp(value: string): number {
 
 type BlockerLike = {
   status: string;
-  resolved_date: string | null;
-  last_mentioned_date: string | null;
+  first_seen_date: string;
 };
 
-/** Open blockers always show; a resolved one only until it is
- * RESOLVED_BLOCKER_VISIBLE_DAYS old. Hidden, not deleted — history stays in the
- * database for the progress score. */
+/** Blockers first raised within the last BLOCKER_WINDOW_DAYS, of any status.
+ * Older ones are hidden, not deleted — history stays in the database for the
+ * progress score. */
 export function visibleBlockers<T extends BlockerLike>(blockers: T[], nowKey: string): T[] {
-  return blockers.filter((b) => {
-    if (b.status.toLowerCase() !== "resolved") return true;
-    const resolvedOn = b.resolved_date ?? b.last_mentioned_date;
-    if (!resolvedOn) return false;
-    return daysSince(resolvedOn, nowKey) <= RESOLVED_BLOCKER_VISIBLE_DAYS;
-  });
+  return blockers.filter((b) => daysSince(b.first_seen_date, nowKey) <= BLOCKER_WINDOW_DAYS);
 }
 
 // --- Activity log -----------------------------------------------------------
