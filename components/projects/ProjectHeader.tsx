@@ -99,13 +99,14 @@ export function ProjectHeader({
           <Stat label="Last updated" value={formatDate(project.updated_at)} />
         </div>
 
-        <div className="mt-6 grid items-start gap-4 border-t border-border-subtle pt-6 lg:grid-cols-[2fr_3fr]">
+        {/* Stacked, each full width, so neither card leaves an empty column beside it. */}
+        <div className="mt-6 space-y-4 border-t border-border-subtle pt-6">
           {completed && project.actual_end_date ? (
-            <div className="rounded-xl border border-status-good/40 bg-status-good/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-xl border border-status-good/40 bg-status-good/10 px-5 py-4">
               <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
                 Project completed
               </p>
-              <p className="mt-1.5 text-lg font-semibold text-status-good">
+              <p className="text-lg font-semibold text-status-good">
                 Completed on {formatDate(project.actual_end_date)}
               </p>
             </div>

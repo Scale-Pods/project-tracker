@@ -44,12 +44,7 @@ export function ProjectComments({
         </span>
       </div>
 
-      {/* Slim input bar: small next to the comment area below. */}
-      <div className="border-b border-border-subtle px-4 py-3">
-        <Composer projectId={projectId} />
-      </div>
-
-      {/* The main area: taller than the input bar and scrolls on its own. */}
+      {/* The main area: posted comments, newest first. Scrolls on its own. */}
       <div className="h-80 overflow-y-auto px-4 py-4">
         {comments.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
@@ -65,6 +60,11 @@ export function ProjectComments({
             ))}
           </ol>
         )}
+      </div>
+
+      {/* Slim input bar pinned at the bottom, small next to the comment area above. */}
+      <div className="border-t border-border-subtle px-4 py-3">
+        <Composer projectId={projectId} />
       </div>
     </section>
   );
@@ -154,11 +154,8 @@ function CommentItem({ comment, projectId }: { comment: ProjectComment; projectI
       <div className="flex flex-wrap items-center justify-between gap-2">
         <time dateTime={comment.created_at} className="text-[11px] text-text-secondary">
           {formatCommentTimestamp(comment.created_at)}
-          {edited && (
-            <span className="ml-2 text-text-secondary/70">
-              · edited {formatCommentTimestamp(comment.edited_at!)}
-            </span>
-          )}
+          {/* Just a marker that it was changed; the edit time isn't shown. */}
+          {edited && <span className="ml-2 text-text-secondary/70">· edited</span>}
         </time>
 
         {!editing && (
