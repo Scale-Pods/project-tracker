@@ -3,7 +3,13 @@ import { StatusBadge, PriorityBadge, StageBadge, UnverifiedFlag } from "@/compon
 import { TruncatedText } from "@/components/ui/TruncatedText";
 import { EditProjectButton } from "@/components/projects/EditProjectButton";
 import { ProjectComments } from "@/components/projects/ProjectComments";
-import { formatCurrency, formatDate, formatDateRange, isProjectCompleted } from "@/lib/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateRange,
+  formatDelay,
+  isProjectCompleted,
+} from "@/lib/format";
 import type { LatestUpdate, Project, ProjectAssignee, ProjectComment } from "@/lib/types";
 
 export function ProjectHeader({
@@ -18,6 +24,12 @@ export function ProjectHeader({
   comments: ProjectComment[];
 }) {
   const completed = isProjectCompleted(project);
+  // A finished project reads "Delayed by 40D"; a running one "40d behind schedule".
+  const delayLabel = completed
+    ? formatDelay(project)
+    : project.dev_delay_days > 0
+      ? `${project.dev_delay_days}d behind schedule`
+      : null;
 
   return (
     <header
@@ -55,10 +67,11 @@ export function ProjectHeader({
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <StageBadge stage={project.stage} />
-          <PriorityBadge priority={project.priority} />
-          {project.dev_delay_days > 0 && (
+          {/* Priority only matters while the project is still running. */}
+          {!completed && <PriorityBadge priority={project.priority} />}
+          {delayLabel && (
             <span className="inline-flex items-center rounded-full border border-status-bad/60 bg-status-bad/20 px-2.5 py-1 text-xs font-semibold text-status-bad shadow-[0_0_16px_-6px_var(--color-status-bad)]">
-              {project.dev_delay_days}d behind schedule
+              {delayLabel}
             </span>
           )}
         </div>
@@ -86,7 +99,7 @@ export function ProjectHeader({
           <Stat label="Last updated" value={formatDate(project.updated_at)} />
         </div>
 
-        <div className="mt-6 grid gap-4 border-t border-border-subtle pt-6 lg:grid-cols-2">
+        <div className="mt-6 grid items-start gap-4 border-t border-border-subtle pt-6 lg:grid-cols-[2fr_3fr]">
           {completed && project.actual_end_date ? (
             <div className="rounded-xl border border-status-good/40 bg-status-good/10 p-4">
               <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">

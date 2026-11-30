@@ -109,7 +109,9 @@ export function ProgressOverview({
           </div>
           <p className="text-xs text-text-secondary">
             {project.dev_delay_days > 0
-              ? `${project.dev_delay_days} day${project.dev_delay_days === 1 ? "" : "s"} behind plan.`
+              ? isClosed
+                ? `Delayed by ${project.dev_delay_days}D.`
+                : `${project.dev_delay_days} day${project.dev_delay_days === 1 ? "" : "s"} behind plan.`
               : "Computed daily by the automation pipeline, independent of meetings."}
           </p>
         </div>
@@ -150,7 +152,7 @@ export function ProgressOverview({
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-text-secondary">
                   <span>Stage {pct(current.breakdown.stageScore)}</span>
-                  <span>Milestones {pct(current.breakdown.milestoneScore)}</span>
+                  {!isClosed && <span>Milestones {pct(current.breakdown.milestoneScore)}</span>}
                   <span>Tasks {pct(current.breakdown.taskScore)}</span>
                   {current.breakdown.blockerPenalty > 0 && (
                     <span className="text-status-warn">
@@ -170,7 +172,8 @@ export function ProgressOverview({
         </div>
       </div>
 
-      {milestones.length > 0 && (
+      {/* Milestones are for running projects; a completed one doesn't show them. */}
+      {!isClosed && milestones.length > 0 && (
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {milestones.map((m) => (
             <div

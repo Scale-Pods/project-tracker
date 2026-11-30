@@ -8,6 +8,7 @@ import { TeamBandwidthModal } from "@/components/projects/TeamBandwidthModal";
 import { FilterDropdown } from "@/components/projects/FilterDropdown";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ToastStack, type ToastMessage } from "@/components/ui/Toast";
+import { isProjectCompleted } from "@/lib/format";
 import { PRIORITY_OPTIONS } from "@/lib/validation";
 import {
   CANONICAL_STAGES,
@@ -80,7 +81,13 @@ export function ProjectsExplorer({
     } else {
       copy.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
     }
-    return copy;
+    // Completed projects always go last, whichever sort is chosen and however
+    // recently they were edited. Running projects keep the chosen order, and so
+    // do the completed ones among themselves.
+    return [
+      ...copy.filter((p) => !isProjectCompleted(p)),
+      ...copy.filter((p) => isProjectCompleted(p)),
+    ];
   }, [filtered, sort]);
 
   function pushToast(tone: ToastMessage["tone"], message: string) {

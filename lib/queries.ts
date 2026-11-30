@@ -45,21 +45,13 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
 
   const projectIds = projects.map((p) => p.id);
 
-  const [assigneesRes, snapshotsRes, stageFractions] = await Promise.all([
-    supabase.from("project_assignees").select("id, project_id, name").in("project_id", projectIds),
-    supabase
-      .from("progress_snapshots")
-      .select("project_id, dpi, low_signal, as_of_date")
-      .in("project_id", projectIds)
-      .order("as_of_date", { ascending: false }),
-    getStageFractions(supabase),
-  ]);
+  const assigneesRes = await supabase
+    .from("project_assignees")
+    .select("id, project_id, name")
+    .in("project_id", projectIds);
 
   if (assigneesRes.error) {
     throw new Error(assigneesRes.error.message);
-  }
-  if (snapshotsRes.error) {
-    throw new Error(snapshotsRes.error.message);
   }
 
   const assigneesByProject = new Map<string, { id: string; name: string }[]>();
@@ -69,24 +61,9 @@ export async function getProjectsWithAssignees(): Promise<ProjectWithAssignees[]
     assigneesByProject.set(a.project_id, list);
   }
 
-  // Rows come newest-first, so the first seen per project is the latest.
-  const latestDpiByProject = new Map<string, number | null>();
-  for (const s of snapshotsRes.data ?? []) {
-    if (latestDpiByProject.has(s.project_id)) continue;
-    latestDpiByProject.set(s.project_id, s.low_signal ? null : Number(s.dpi));
-  }
-
-  const { fractionByStage, devBoundaryFraction } = stageFractions;
-
   return projects.map((p) => ({
     ...p,
     assignees: assigneesByProject.get(p.id) ?? [],
-    developmentProgress: latestDpiByProject.get(p.id) ?? null,
-    timelineWindow: resolveTimelineWindow(
-      p,
-      fractionByStage.get(p.stage) ?? devBoundaryFraction,
-      devBoundaryFraction
-    ),
   }));
 }
 

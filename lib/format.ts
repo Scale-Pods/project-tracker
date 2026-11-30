@@ -104,6 +104,20 @@ export function resolveTimelineWindow(
     : { start: project.support_start_date, end: project.support_end_date };
 }
 
+/** The delay badge text for a project, or null when it has no delay.
+ * While a project is still running it is "behind"; once completed, the same
+ * days are the final delay, worded "Delayed by 40D" (the completed record of
+ * how late it finished). */
+export function formatDelay(project: {
+  dev_delay_days: number;
+  actual_end_date: string | null;
+}): string | null {
+  if (project.dev_delay_days <= 0) return null;
+  return project.actual_end_date
+    ? `Delayed by ${project.dev_delay_days}D`
+    : `${project.dev_delay_days}d behind`;
+}
+
 /** Whole days between two dates, floored at 0 (never negative). */
 export function daysBetween(start: string, end: string): number {
   const startMs = new Date(start).getTime();

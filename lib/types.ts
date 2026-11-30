@@ -214,10 +214,6 @@ export type TimelineWindow = { start: string; end: string };
 // A project row plus the lightweight assignee-name join used on the list page.
 export type ProjectWithAssignees = Project & {
   assignees: Pick<ProjectAssignee, "id" | "name">[];
-  timelineWindow: TimelineWindow;
-  // Latest persisted Development Progress Index; null when the project has no
-  // snapshot yet or is still in the low-signal state. See lib/progress/.
-  developmentProgress: number | null;
 };
 
 // One comment in a project's running comment thread. Append-only: written once

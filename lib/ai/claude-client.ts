@@ -21,16 +21,23 @@ function getClient(): Anthropic {
 }
 
 // Plain-text generation for short, low-stakes output (the dashboard's
-// project-summary feature). No `effort` setting here on purpose: the current
-// model (Haiku 4.5) rejects it with a 400 ("This model does not support the
-// effort parameter"), which is what made every summary read "unavailable".
-// The prompt already caps the length, so cost/latency stay small anyway.
+// project-summary feature).
+//
+// Two things here are deliberate, and each one was the cause of summaries
+// reading "unavailable":
+//  - No `effort` setting: Haiku 4.5 rejected it with a 400.
+//  - Thinking is turned OFF: Haiku 5.5 thinks by default, and on a richer
+//    prompt it spent the entire token allowance on a thinking block and returned
+//    no text at all (stop_reason "max_tokens"). A 100-word summary doesn't need
+//    reasoning, and this also keeps it fast and cheap.
+// max_tokens is generous only as a safety margin; the prompt caps the length.
 export async function generateText(prompt: string): Promise<string> {
   const client = getClient();
 
   const response = await client.messages.create({
     model: MODEL,
-    max_tokens: 1024,
+    max_tokens: 2048,
+    thinking: { type: "disabled" },
     messages: [{ role: "user", content: prompt }],
   });
 
@@ -43,7 +50,12 @@ export async function generateText(prompt: string): Promise<string> {
   }
 
   if (!text || text.trim().length === 0) {
-    throw new Error("Claude response contained no text.");
+    // Say what actually came back: an empty reply with stop_reason "refusal" or
+    // "max_tokens" needs a very different fix from one with no blocks at all.
+    const blocks = response.content.map((b) => b.type).join(", ") || "none";
+    throw new Error(
+      `Claude response contained no text (stop_reason: ${response.stop_reason}, content blocks: ${blocks}).`
+    );
   }
 
   return text.trim();

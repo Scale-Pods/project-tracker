@@ -31,26 +31,42 @@ export function ProjectComments({
   comments: ProjectComment[];
 }) {
   return (
-    <div className="flex h-full flex-col">
-      <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
-        Comments
-        <span className="ml-2 tracking-normal normal-case">
-          {comments.length} {comments.length === 1 ? "comment" : "comments"}
+    <section
+      aria-label="Comments"
+      className="flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface-elevated/30"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-4 py-3">
+        <h3 className="text-[11px] font-medium tracking-[0.08em] text-text-secondary uppercase">
+          Comments
+        </h3>
+        <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[11px] tabular-nums text-text-secondary">
+          {comments.length}
         </span>
-      </p>
+      </div>
 
-      <Composer projectId={projectId} />
+      {/* Slim input bar: small next to the comment area below. */}
+      <div className="border-b border-border-subtle px-4 py-3">
+        <Composer projectId={projectId} />
+      </div>
 
-      {comments.length === 0 ? (
-        <p className="mt-4 text-xs text-text-secondary">No comments yet.</p>
-      ) : (
-        <ol className="mt-4 max-h-96 space-y-3 overflow-y-auto pr-1">
-          {comments.map((c) => (
-            <CommentItem key={c.id} comment={c} projectId={projectId} />
-          ))}
-        </ol>
-      )}
-    </div>
+      {/* The main area: taller than the input bar and scrolls on its own. */}
+      <div className="h-80 overflow-y-auto px-4 py-4">
+        {comments.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="text-sm text-text-secondary">No comments yet</p>
+            <p className="mt-1 text-xs text-text-secondary/70">
+              Comments you post appear here, newest first.
+            </p>
+          </div>
+        ) : (
+          <ol className="space-y-3">
+            {comments.map((c) => (
+              <CommentItem key={c.id} comment={c} projectId={projectId} />
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -64,31 +80,41 @@ function Composer({ projectId }: { projectId: string }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="mt-2">
+    <form ref={formRef} action={formAction}>
       <input type="hidden" name="projectId" value={projectId} />
-      <textarea
-        name="body"
-        rows={3}
-        maxLength={MAX_COMMENT_LENGTH}
-        required
-        placeholder="Add a comment…"
-        className="glass-input w-full resize-y rounded-xl px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/50 focus:outline-none"
-      />
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <p
-          role="status"
-          className={`text-xs ${state.status === "error" ? "text-status-bad" : "text-text-secondary"}`}
-        >
-          {pending ? "Posting…" : state.status !== "idle" ? state.message : ""}
-        </p>
+      <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-white/5 py-1.5 pr-1.5 pl-3.5 transition-colors focus-within:border-accent-primary/60">
+        <textarea
+          name="body"
+          rows={1}
+          maxLength={MAX_COMMENT_LENGTH}
+          required
+          aria-label="Write a comment"
+          placeholder="Write a comment…"
+          onKeyDown={(e) => {
+            // Enter posts; Shift+Enter adds a new line.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              formRef.current?.requestSubmit();
+            }
+          }}
+          className="field-sizing-content max-h-28 min-h-7 flex-1 resize-none bg-transparent py-1 text-sm leading-relaxed text-text-primary placeholder:text-text-secondary/50 focus:outline-none"
+        />
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent-primary px-4 py-2 text-xs font-medium text-white transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-8px_rgba(22,22,172,0.6)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+          className="shrink-0 rounded-lg bg-accent-primary px-4 py-1.5 text-xs font-medium text-white transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Post comment
+          {pending ? "Posting…" : "Post"}
         </button>
       </div>
+      <p
+        role="status"
+        className={`mt-1.5 min-h-4 px-1 text-[11px] ${
+          state.status === "error" ? "text-status-bad" : "text-text-secondary/70"
+        }`}
+      >
+        {state.status === "error" ? state.message : "Enter to post · Shift+Enter for a new line"}
+      </p>
     </form>
   );
 }

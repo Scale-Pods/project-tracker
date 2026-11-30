@@ -1,8 +1,26 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { generateText } from "@/lib/ai/claude-client";
-import { daysBetween, toDateKey } from "@/lib/format";
 import type { Blocker, Milestone, PendingTask, Project, RemarksLogEntry } from "@/lib/types";
+
+// The summary is built ONLY from rows the page has already loaded from the
+// database: the project's current (recent, non-stale) blockers, pending tasks,
+// activity log and milestones. It never reads Fireflies transcripts or meeting
+// summaries — those are processed once, by the sync pipeline, into those rows.
+//
+// And it keeps the model's job small: a few hundred input tokens, a ~100-word
+// reply, no reasoning. The caps below bound the prompt however much data a
+// project has, and the result is cached (see getProjectSummary) so an unchanged
+// project costs no model call at all.
+const MAX_BLOCKERS = 6;
+const MAX_TASKS = 10;
+const MAX_ACTIVITY = 5;
+const MAX_LINE_CHARS = 220;
+
+function clip(text: string): string {
+  const oneLine = text.replace(/\s+/g, " ").trim();
+  return oneLine.length > MAX_LINE_CHARS ? `${oneLine.slice(0, MAX_LINE_CHARS - 1)}…` : oneLine;
+}
 
 type SummaryInput = {
   project: Project;
@@ -23,7 +41,6 @@ function buildSummaryPrompt({
   remarks,
   developmentProgress,
 }: SummaryInput): string {
-  const today = toDateKey(new Date());
   const openBlockers = blockers.filter((b) => b.status.toLowerCase() !== "resolved");
   const openTasks = pendingTasks.filter((t) => t.status.toLowerCase() !== "done");
   const doneMilestones = milestones.filter((m) => m.status.toLowerCase() === "done").length;
@@ -31,23 +48,28 @@ function buildSummaryPrompt({
     ? "Development progress: not enough meeting activity to score yet"
     : `Development progress: ${developmentProgress.dpi}% (${developmentProgress.trend})`;
 
+  // Nothing in the prompt may depend on the clock (e.g. "open for N days"):
+  // the prompt is the cache key, so a value that ticks every day would force a
+  // fresh model call daily for a project whose data hasn't changed. Fixed dates
+  // (first_seen_date) only change when the data does.
   const blockerLines = openBlockers.length
     ? openBlockers
-        .map(
-          (b) =>
-            `- (${b.side}, open ${daysBetween(b.first_seen_date, today)}d) ${b.description}`
-        )
+        .slice(0, MAX_BLOCKERS)
+        .map((b) => `- (${b.side}, raised ${b.first_seen_date}) ${clip(b.description)}`)
         .join("\n")
     : "None.";
 
   const taskLines = openTasks.length
-    ? openTasks.map((t) => `- ${t.assignee_name}: ${t.description}`).join("\n")
+    ? openTasks
+        .slice(0, MAX_TASKS)
+        .map((t) => `- ${t.assignee_name}: ${clip(t.description)}`)
+        .join("\n")
     : "None.";
 
   const recentActivity = remarks.length
     ? remarks
-        .slice(0, 5)
-        .map((r) => `- ${r.summary}`)
+        .slice(0, MAX_ACTIVITY)
+        .map((r) => `- ${clip(r.summary)}`)
         .join("\n")
     : "None recorded.";
 
@@ -57,12 +79,11 @@ function buildSummaryPrompt({
   if (project.actual_end_date) {
     const ratingLine =
       project.client_rating !== null ? `Client satisfaction: ${project.client_rating}/10` : null;
-    return `You are writing a status summary for an internal project-tracking dashboard. This project is COMPLETED. Using ONLY the facts listed below, write a highly professional, well-structured, accurate summary of how the project went and its outcome in 80 words or fewer. Do not mention open blockers or pending tasks. Do not invent any detail not present below. Do not use markdown formatting. Return only the summary paragraph, nothing else.
+    return `You are writing a status summary for an internal project-tracking dashboard. This project is COMPLETED. Using ONLY the facts listed below, write a highly professional, well-structured, accurate summary of how the project went and its outcome in 80 words or fewer. Do not mention milestones, open blockers or pending tasks. Do not invent any detail not present below. Do not use markdown formatting. Return only the summary paragraph, nothing else.
 
 Project: ${project.project_name} (client: ${project.client_name})
 Completed on: ${project.actual_end_date}
-Final delay: ${project.dev_delay_days} day(s)
-Milestones: ${doneMilestones}/${milestones.length} done${ratingLine ? `\n${ratingLine}` : ""}
+Final delay: ${project.dev_delay_days} day(s)${ratingLine ? `\n${ratingLine}` : ""}
 
 Recent activity (most recent first):
 ${recentActivity}`;
@@ -86,15 +107,21 @@ ${recentActivity}`;
 }
 
 const cachedGenerateSummary = unstable_cache(
-  (prompt: string) => generateText(prompt),
+  (prompt: string) => {
+    // This body only runs on a cache MISS, i.e. exactly when the model is
+    // actually called — one log line per call makes the real load visible.
+    console.info("project summary: generating (cache miss)");
+    return generateText(prompt);
+  },
   ["project-summary"],
   { revalidate: 3600 }
 );
 
-// Cache key is the prompt itself, which is a deterministic function of every
-// input below — so a completed task, a new blocker, etc. changes the prompt
-// text and busts the cache immediately, without a separate fingerprint to
-// keep in sync. The 1-hour revalidate is just a safety-net ceiling.
+// Cache key is the prompt itself, which is a deterministic function of the
+// project's stored data (and not of the clock) — so a completed task, a new
+// blocker, etc. changes the prompt text and busts the cache immediately, while
+// reloading an unchanged project, from any number of visitors, makes no model
+// call. The 1-hour revalidate is just a safety-net ceiling.
 export async function getProjectSummary(input: SummaryInput): Promise<SummaryResult> {
   const prompt = buildSummaryPrompt(input);
 

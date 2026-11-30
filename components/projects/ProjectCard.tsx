@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { StatusBadge, PriorityBadge, StageBadge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import {
   formatCurrency,
   formatDate,
   formatDateRange,
+  formatDelay,
   formatRelativeTime,
-  computeTimelineProgress,
   isProjectCompleted,
 } from "@/lib/format";
 import type { ProjectWithAssignees } from "@/lib/types";
@@ -19,14 +18,10 @@ export function ProjectCard({
   project: ProjectWithAssignees;
   style?: React.CSSProperties;
 }) {
-  const progress = computeTimelineProgress(
-    project.timelineWindow.start,
-    project.timelineWindow.end,
-    project.actual_end_date
-  );
   const visibleAssignees = project.assignees.slice(0, 3);
   const overflowCount = project.assignees.length - visibleAssignees.length;
   const isClosed = isProjectCompleted(project);
+  const delayLabel = formatDelay(project);
 
   return (
     <Link
@@ -34,14 +29,18 @@ export function ProjectCard({
       style={style}
       className="animate-card-in glass-card glass-card-interactive group relative flex flex-col overflow-hidden rounded-2xl hover:-translate-y-1 focus-visible:-translate-y-1"
     >
-      {project.awaiting_closure_data && (
-        <div className="border-b border-status-warn/20 bg-status-warn/10 px-5 py-1.5 text-xs font-medium text-status-warn">
-          Closure details pending
-        </div>
-      )}
-
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
+        {/* Always the development timeline (not the support window), always first. */}
+        <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
+          <span className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+            Development timeline
+          </span>
+          <span className="font-medium tabular-nums text-text-primary">
+            {formatDateRange(project.dev_start_date, project.dev_end_date)}
+          </span>
+        </p>
+
+        <div className="mt-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate text-lg font-medium text-text-primary">
               {project.project_name}
@@ -66,27 +65,12 @@ export function ProjectCard({
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StageBadge stage={project.stage} />
-          <PriorityBadge priority={project.priority} />
-          {project.dev_delay_days > 0 && (
+          {/* Priority only matters while the project is still running. */}
+          {!isClosed && <PriorityBadge priority={project.priority} />}
+          {delayLabel && (
             <span className="inline-flex items-center rounded-full border border-status-bad/60 bg-status-bad/20 px-2.5 py-1 text-xs font-semibold text-status-bad shadow-[0_0_16px_-6px_var(--color-status-bad)]">
-              {project.dev_delay_days}d behind
+              {delayLabel}
             </span>
-          )}
-        </div>
-
-        <div className="mt-5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-text-secondary">
-            <span>{formatDateRange(project.timelineWindow.start, project.timelineWindow.end)}</span>
-            <span className="font-medium tabular-nums text-text-primary">
-              {isClosed ? "Closed" : `${progress}%`}
-            </span>
-          </div>
-          <ProgressBar value={progress} tone="accent" label="Timeline progress" />
-          {!isClosed && project.developmentProgress !== null && (
-            <div className="flex items-center justify-between pt-0.5 text-[11px] text-text-secondary">
-              <span>Development progress</span>
-              <span className="tabular-nums">{project.developmentProgress}%</span>
-            </div>
           )}
         </div>
 
