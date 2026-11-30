@@ -38,8 +38,9 @@ type ProjectForDelay = {
   id: string;
   dev_start_date: string;
   dev_end_date: string;
-  support_start_date: string;
-  support_end_date: string;
+  /** Null for SaaS and internal projects, which have no support window. */
+  support_start_date: string | null;
+  support_end_date: string | null;
   stage: string;
   status: string;
   dev_delay_days: number;
@@ -59,7 +60,11 @@ function computeForProject(
   today: Date
 ): { status: string; delay_days: number } {
   const inDevPhase = completionFraction <= devBoundaryFraction;
-  const plannedEnd = new Date(inDevPhase ? project.dev_end_date : project.support_end_date);
+  // Projects with no support window (SaaS, internal) are measured on their
+  // development end date at every stage.
+  const plannedEnd = new Date(
+    inDevPhase || !project.support_end_date ? project.dev_end_date : project.support_end_date
+  );
 
   // Purely calendar: past the applicable planned end date -> Delayed by the
   // literal number of days overdue; not past it -> On Track. No projection.

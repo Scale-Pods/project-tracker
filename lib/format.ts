@@ -92,16 +92,20 @@ export function resolveTimelineWindow(
   project: {
     dev_start_date: string;
     dev_end_date: string;
-    support_start_date: string;
-    support_end_date: string;
+    support_start_date: string | null;
+    support_end_date: string | null;
   },
   stageFraction: number,
   devBoundaryFraction: number
 ): TimelineWindow {
-  const inDevPhase = stageFraction <= devBoundaryFraction;
-  return inDevPhase
-    ? { start: project.dev_start_date, end: project.dev_end_date }
-    : { start: project.support_start_date, end: project.support_end_date };
+  // SaaS and internal projects have no support window, so they always use the
+  // development window.
+  const supportStart = project.support_start_date;
+  const supportEnd = project.support_end_date;
+  if (stageFraction <= devBoundaryFraction || !supportStart || !supportEnd) {
+    return { start: project.dev_start_date, end: project.dev_end_date };
+  }
+  return { start: supportStart, end: supportEnd };
 }
 
 /** The delay badge text for a project, or null when it has no delay.

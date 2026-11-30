@@ -76,8 +76,9 @@ export async function editProject(
       project_value: dealSize,
       dev_start_date: input.devStartDate,
       dev_end_date: input.devEndDate,
-      support_start_date: input.supportStartDate,
-      support_end_date: input.supportEndDate,
+      // Only client projects have a testing/support timeline.
+      support_start_date: isClient ? input.supportStartDate : null,
+      support_end_date: isClient ? input.supportEndDate : null,
     })
     .eq("id", input.projectId)
     .select()

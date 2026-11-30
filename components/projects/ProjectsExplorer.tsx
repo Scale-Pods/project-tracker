@@ -73,9 +73,11 @@ export function ProjectsExplorer({
   const sorted = useMemo(() => {
     const copy = [...filtered];
     if (sort === "support_end_date") {
-      copy.sort(
-        (a, b) => new Date(a.support_end_date).getTime() - new Date(b.support_end_date).getTime()
-      );
+      // Projects with no support window (SaaS, internal) have no deadline to
+      // sort by, so they go after the ones that do.
+      const deadline = (p: ProjectWithAssignees) =>
+        p.support_end_date ? new Date(p.support_end_date).getTime() : Number.POSITIVE_INFINITY;
+      copy.sort((a, b) => deadline(a) - deadline(b));
     } else if (sort === "project_value") {
       // Projects with no deal (SaaS, internal) sort as zero.
       copy.sort((a, b) => (b.project_value ?? 0) - (a.project_value ?? 0));

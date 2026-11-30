@@ -35,8 +35,9 @@ export type Project = {
   stage: string;
   dev_start_date: string;
   dev_end_date: string;
-  support_start_date: string;
-  support_end_date: string;
+  /** Null for SaaS Product and Internal projects (no testing/support timeline). */
+  support_start_date: string | null;
+  support_end_date: string | null;
   actual_end_date: string | null;
   notes: string | null;
   /** Null for SaaS Product and Internal projects (there is no deal). */

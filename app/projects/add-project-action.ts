@@ -62,8 +62,9 @@ export async function addProject(
       priority: input.priority,
       dev_start_date: input.devStartDate,
       dev_end_date: input.devEndDate,
-      support_start_date: input.supportStartDate,
-      support_end_date: input.supportEndDate,
+      // Only client projects have a testing/support timeline.
+      support_start_date: isClient ? input.supportStartDate : null,
+      support_end_date: isClient ? input.supportEndDate : null,
       project_value: dealSize,
       notes: input.notes || null,
       status: "On Track",

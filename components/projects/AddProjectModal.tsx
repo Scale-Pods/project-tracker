@@ -298,42 +298,45 @@ function AddProjectModalContent({
             </div>
           </div>
 
-          <div>
-            <p className="mb-2 text-sm text-text-primary">Testing/Support timeline</p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className={labelClasses} htmlFor="supportStartDate">
-                  Start date
-                </label>
-                <input
-                  id="supportStartDate"
-                  name="supportStartDate"
-                  type="date"
-                  required
-                  min={devEndDate || undefined}
-                  value={supportStartDate}
-                  onChange={(e) => setSupportStartDate(e.target.value)}
-                  className={inputClasses}
-                />
-                <FieldError message={errors.supportStartDate} />
-              </div>
-              <div>
-                <label className={labelClasses} htmlFor="supportEndDate">
-                  End date
-                </label>
-                <input
-                  id="supportEndDate"
-                  name="supportEndDate"
-                  type="date"
-                  required
-                  min={supportStartDate || undefined}
-                  defaultValue={state.submitted?.supportEndDate}
-                  className={inputClasses}
-                />
-                <FieldError message={errors.supportEndDate} />
+          {/* Only client projects have a testing/support timeline. */}
+          {isClient && (
+            <div>
+              <p className="mb-2 text-sm text-text-primary">Testing/Support timeline</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClasses} htmlFor="supportStartDate">
+                    Start date
+                  </label>
+                  <input
+                    id="supportStartDate"
+                    name="supportStartDate"
+                    type="date"
+                    required
+                    min={devEndDate || undefined}
+                    value={supportStartDate}
+                    onChange={(e) => setSupportStartDate(e.target.value)}
+                    className={inputClasses}
+                  />
+                  <FieldError message={errors.supportStartDate} />
+                </div>
+                <div>
+                  <label className={labelClasses} htmlFor="supportEndDate">
+                    End date
+                  </label>
+                  <input
+                    id="supportEndDate"
+                    name="supportEndDate"
+                    type="date"
+                    required
+                    min={supportStartDate || undefined}
+                    defaultValue={state.submitted?.supportEndDate}
+                    className={inputClasses}
+                  />
+                  <FieldError message={errors.supportEndDate} />
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <div>
             <label className={labelClasses} htmlFor="notes">

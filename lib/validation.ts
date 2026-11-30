@@ -35,9 +35,15 @@ type TimelineFields = {
   supportEndDate: string;
 };
 
-/** Presence + ordering rules for the two project timelines. Shared by add and
- * edit so the two never drift. Mutates `errors` in place. */
-function validateTimelineFields(input: TimelineFields, errors: Record<string, string>): void {
+/** Presence + ordering rules for the project timelines. Shared by add and edit
+ * so the two never drift. Only client projects have a testing/support timeline
+ * (`hasSupport`); SaaS and internal projects get the development timeline alone.
+ * Mutates `errors` in place. */
+function validateTimelineFields(
+  input: TimelineFields,
+  errors: Record<string, string>,
+  hasSupport: boolean
+): void {
   if (!input.devStartDate) errors.devStartDate = "Development start date is required.";
   if (!input.devEndDate) errors.devEndDate = "Development end date is required.";
   if (
@@ -47,6 +53,8 @@ function validateTimelineFields(input: TimelineFields, errors: Record<string, st
   ) {
     errors.devEndDate = "Development end date must be after the development start date.";
   }
+
+  if (!hasSupport) return;
 
   if (!input.supportStartDate) errors.supportStartDate = "Testing/Support start date is required.";
   if (!input.supportEndDate) errors.supportEndDate = "Testing/Support end date is required.";
@@ -101,10 +109,11 @@ export function validateAddProjectInput(input: AddProjectInput): {
   if (!PRIORITY_OPTIONS.includes(input.priority as (typeof PRIORITY_OPTIONS)[number])) {
     errors.priority = "Select a priority.";
   }
-  validateTimelineFields(input, errors);
+  const isClient = input.projectType === "Client";
+  validateTimelineFields(input, errors, isClient);
 
   // Client name and deal size belong to client projects only.
-  if (input.projectType === "Client") {
+  if (isClient) {
     if (!input.clientName.trim()) errors.clientName = "Client name is required.";
     const problem = dealSizeError(input.projectValue);
     if (problem) errors.projectValue = problem;
@@ -171,7 +180,7 @@ export function validateEditProjectInput(input: EditProjectInput): {
     errors.priority = "Select a priority.";
   }
 
-  validateTimelineFields(input, errors);
+  validateTimelineFields(input, errors, input.isClient);
 
   // The deal size is only edited for client projects (input.isClient says which).
   if (input.isClient) {

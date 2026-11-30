@@ -102,10 +102,12 @@ export function ProjectHeader({
             label="Development timeline"
             value={formatDateRange(project.dev_start_date, project.dev_end_date)}
           />
-          <Stat
-            label="Testing/Support timeline"
-            value={formatDateRange(project.support_start_date, project.support_end_date)}
-          />
+          {project.support_start_date && project.support_end_date && (
+            <Stat
+              label="Testing/Support timeline"
+              value={formatDateRange(project.support_start_date, project.support_end_date)}
+            />
+          )}
           <Stat label="Added on" value={formatDate(project.created_at)} />
           <Stat label="Last updated" value={formatDate(project.updated_at)} />
         </div>
