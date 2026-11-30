@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ClosureModal } from "@/components/projects/ClosureModal";
 import { formatDate } from "@/lib/format";
-import type { Project, ProjectAssignee } from "@/lib/types";
+import { isClientProject, type Project, type ProjectAssignee } from "@/lib/types";
 
 export function ClosurePanel({
   project,
@@ -17,6 +17,7 @@ export function ClosurePanel({
 
   if (project.actual_end_date) {
     const rating = project.client_rating;
+    const isClient = isClientProject(project);
     return (
       <section id="closure" className="scroll-mt-24">
         <SectionHeading eyebrow="Closure" title="Project closed" />
@@ -32,24 +33,27 @@ export function ClosurePanel({
               </p>
             </div>
 
-            <div className="flex flex-col items-end">
-              <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
-                Client satisfaction
-              </p>
-              {rating !== null ? (
-                <div className="mt-1 flex items-center gap-2">
-                  <span className="text-3xl font-bold tabular-nums text-status-good">
-                    {rating}
-                  </span>
-                  <span className="text-lg text-text-secondary">/10</span>
-                </div>
-              ) : (
-                <p className="mt-1 text-base font-medium text-text-secondary">Not rated</p>
-              )}
-            </div>
+            {/* Client satisfaction belongs to client projects only. */}
+            {isClient && (
+              <div className="flex flex-col items-end">
+                <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+                  Client satisfaction
+                </p>
+                {rating !== null ? (
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="text-3xl font-bold tabular-nums text-status-good">
+                      {rating}
+                    </span>
+                    <span className="text-lg text-text-secondary">/10</span>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-base font-medium text-text-secondary">Not rated</p>
+                )}
+              </div>
+            )}
           </div>
 
-          {rating !== null && (
+          {isClient && rating !== null && (
             <div className="mt-5">
               <div className="flex items-center gap-2">
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((v) => (
@@ -101,7 +105,9 @@ export function ClosurePanel({
                 This project is ready to close.
               </p>
               <p className="mt-1 text-xs text-text-secondary">
-                Submit the completion date and testimonial info (and the client rating, if you have one) to finalise the record.
+                {isClientProject(project)
+                  ? "Submit the completion date and testimonial info (and the client rating, if you have one) to finalise the record."
+                  : "Submit the completion date to finalise the record."}
               </p>
             </div>
             <button
@@ -136,7 +142,9 @@ export function ClosurePanel({
           <div>
             <p className="text-sm text-text-primary font-medium">Mark this project as complete</p>
             <p className="mt-1 text-xs text-text-secondary">
-              Record the actual end date, an optional client satisfaction score, and any closure notes.
+              {isClientProject(project)
+                ? "Record the actual end date, an optional client satisfaction score, and any closure notes."
+                : "Record the actual end date and any closure notes."}
             </p>
           </div>
           <button

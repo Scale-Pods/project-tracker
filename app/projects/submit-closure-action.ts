@@ -17,12 +17,33 @@ export async function submitClosure(
   const actualEndDate = String(formData.get("actualEndDate") ?? "").trim();
   const clientRatingStr = String(formData.get("clientRating") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
-  const testimonialAssigneeIds = formData.getAll("testimonialAssigneeId").map(String);
+  const submittedTestimonialIds = formData.getAll("testimonialAssigneeId").map(String);
+
+  const supabase = createServiceRoleClient();
+
+  // Whether this is a client project comes from the stored row, never the form.
+  const { data: existingProject, error: fetchError } = await supabase
+    .from("projects")
+    .select("dev_end_date, project_type")
+    .eq("id", projectId)
+    .single();
+
+  if (fetchError || !existingProject) {
+    return {
+      status: "error",
+      message: `Failed to load project for closure: ${fetchError?.message ?? "unknown error"}`,
+    };
+  }
+
+  // Client satisfaction and testimonials belong to client projects only. For
+  // SaaS and internal projects they are ignored even if the form sent them.
+  const isClient = existingProject.project_type === "Client";
+  const testimonialAssigneeIds = isClient ? submittedTestimonialIds : [];
 
   // The score is optional: an empty field means "not rated" (stored as NULL),
   // which also clears a rating given on an earlier save. Anything non-empty
   // must parse to a valid 1-10 whole number or validation rejects it.
-  const clientRating = clientRatingStr === "" ? null : Number(clientRatingStr);
+  const clientRating = !isClient || clientRatingStr === "" ? null : Number(clientRatingStr);
 
   const input: ClosureInput = {
     projectId,
@@ -38,21 +59,6 @@ export async function submitClosure(
       status: "error",
       message: "Please correct the highlighted fields.",
       fieldErrors: errors,
-    };
-  }
-
-  const supabase = createServiceRoleClient();
-
-  const { data: existingProject, error: fetchError } = await supabase
-    .from("projects")
-    .select("dev_end_date")
-    .eq("id", input.projectId)
-    .single();
-
-  if (fetchError || !existingProject) {
-    return {
-      status: "error",
-      message: `Failed to load project for closure: ${fetchError?.message ?? "unknown error"}`,
     };
   }
 

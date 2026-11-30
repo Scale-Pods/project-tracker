@@ -4,7 +4,11 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { submitClosure } from "@/app/projects/submit-closure-action";
 import { initialClosureState } from "@/lib/validation";
-import type { Project, ProjectAssignee } from "@/lib/types";
+import {
+  isClientProject,
+  type Project,
+  type ProjectAssignee,
+} from "@/lib/types";
 
 function StarRating({
   value,
@@ -50,14 +54,24 @@ function StarRating({
                 : "glass-input text-text-secondary/50 hover:text-text-secondary"
             }`}
           >
-            <span className={v <= displayVal ? colorForVal(v) : "text-inherit"}>{v}</span>
+            <span className={v <= displayVal ? colorForVal(v) : "text-inherit"}>
+              {v}
+            </span>
           </button>
         ))}
       </div>
       <div className="flex items-center justify-between text-xs">
         <span className="text-text-secondary">1 = Very poor</span>
-        <span className={displayVal > 0 ? `font-semibold ${colorForVal(displayVal)}` : "text-text-secondary"}>
-          {displayVal > 0 ? `${displayVal}/10 — ${labelFor(displayVal)}` : "No rating selected"}
+        <span
+          className={
+            displayVal > 0
+              ? `font-semibold ${colorForVal(displayVal)}`
+              : "text-text-secondary"
+          }
+        >
+          {displayVal > 0
+            ? `${displayVal}/10 — ${labelFor(displayVal)}`
+            : "No rating selected"}
         </span>
         <span className="text-text-secondary">10 = Excellent</span>
       </div>
@@ -88,19 +102,22 @@ export function ClosureModal({
   onSuccess?: () => void;
 }) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(submitClosure, initialClosureState);
+  const [state, formAction, pending] = useActionState(
+    submitClosure,
+    initialClosureState,
+  );
 
   const todayStr = new Date().toISOString().split("T")[0];
 
   const [actualEndDate, setActualEndDate] = useState(
-    project.actual_end_date ?? todayStr
+    project.actual_end_date ?? todayStr,
   );
   const [clientRating, setClientRating] = useState<number>(
-    project.client_rating ?? 0
+    project.client_rating ?? 0,
   );
   const [notes, setNotes] = useState("");
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>(
-    assignees.filter((a) => a.testimonial_received).map((a) => a.id)
+    assignees.filter((a) => a.testimonial_received).map((a) => a.id),
   );
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -134,12 +151,14 @@ export function ClosureModal({
 
   function toggleAssignee(id: string) {
     setSelectedAssignees((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     );
   }
 
   const errors = state.fieldErrors ?? {};
   const isEdit = Boolean(project.actual_end_date);
+  // Client satisfaction and testimonials exist for client projects only.
+  const isClient = isClientProject(project);
 
   return (
     <div
@@ -177,11 +196,16 @@ export function ClosureModal({
               {isEdit ? "Edit Closure Details" : "Close Project"}
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              <span className="font-medium text-text-primary">{project.project_name}</span>
+              <span className="font-medium text-text-primary">
+                {project.project_name}
+              </span>
               {project.client_name && (
                 <>
-                  {" "}for{" "}
-                  <span className="text-text-primary">{project.client_name}</span>
+                  {" "}
+                  for{" "}
+                  <span className="text-text-primary">
+                    {project.client_name}
+                  </span>
                 </>
               )}
             </p>
@@ -200,18 +224,30 @@ export function ClosureModal({
         <form action={formAction} className="flex-1 overflow-y-auto">
           <input type="hidden" name="projectId" value={project.id} />
           {/* Empty string = not rated (the score is optional). */}
-          <input type="hidden" name="clientRating" value={clientRating > 0 ? clientRating : ""} />
-          {selectedAssignees.map((id) => (
-            <input key={id} type="hidden" name="testimonialAssigneeId" value={id} />
-          ))}
+          <input
+            type="hidden"
+            name="clientRating"
+            value={clientRating > 0 ? clientRating : ""}
+          />
+          {isClient &&
+            selectedAssignees.map((id) => (
+              <input
+                key={id}
+                type="hidden"
+                name="testimonialAssigneeId"
+                value={id}
+              />
+            ))}
 
           <div className="space-y-6 px-6 py-6">
             {/* Server error banner */}
-            {state.status === "error" && state.message && !Object.keys(errors).length && (
-              <div className="flex items-start gap-3 rounded-xl border border-status-bad/40 bg-status-bad/10 px-4 py-3 text-sm text-status-bad">
-                <span>{state.message}</span>
-              </div>
-            )}
+            {state.status === "error" &&
+              state.message &&
+              !Object.keys(errors).length && (
+                <div className="flex items-start gap-3 rounded-xl border border-status-bad/40 bg-status-bad/10 px-4 py-3 text-sm text-status-bad">
+                  <span>{state.message}</span>
+                </div>
+              )}
 
             {/* Section: Completion Date */}
             <div>
@@ -233,85 +269,102 @@ export function ClosureModal({
                   className="glass-input w-full rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none sm:max-w-xs"
                 />
                 {errors.actualEndDate && (
-                  <p className="mt-1.5 text-xs text-status-bad">{errors.actualEndDate}</p>
+                  <p className="mt-1.5 text-xs text-status-bad">
+                    {errors.actualEndDate}
+                  </p>
                 )}
               </div>
             </div>
 
-            {/* Section: Client Rating */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-text-secondary uppercase">
-                Client Satisfaction Score
-                <span className="text-text-secondary/50 ml-1 font-normal normal-case tracking-normal">
-                  — optional
-                </span>
-              </label>
-              <p className="mt-1 text-xs text-text-secondary">
-                If you skip this, the payout is not reduced: it stays the same as a project rated 8 or higher.
-              </p>
-              <div className="mt-3">
-                <StarRating value={clientRating} onChange={setClientRating} />
-                {errors.clientRating && (
-                  <p className="mt-1.5 text-xs text-status-bad">{errors.clientRating}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Section: Testimonials */}
-            {assignees.length > 0 && (
-              <div>
-                <label className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-text-secondary uppercase">
-                  Testimonials Received
-                </label>
-                <p className="mt-1 text-xs text-text-secondary">
-                  Check the team members from whom a client testimonial was collected.
-                </p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {assignees.map((a) => {
-                    const checked = selectedAssignees.includes(a.id);
-                    return (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => toggleAssignee(a.id)}
-                        className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all ${
-                          checked
-                            ? "border-status-good/60 bg-status-good/15 shadow-[0_0_16px_-4px_rgba(52,217,164,0.4)]"
-                            : "glass-input border-white/10 hover:border-white/20"
-                        }`}
-                      >
-                        <div
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
-                            checked
-                              ? "border-status-good bg-status-good text-[#04140f]"
-                              : "border-border-subtle"
-                          }`}
-                        >
-                          {checked && (
-                            <svg
-                              className="h-3 w-3"
-                              viewBox="0 0 12 12"
-                              fill="none"
-                            >
-                              <path
-                                d="M2 6l3 3 5-5"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-text-primary">{a.name}</p>
-                          <p className="truncate text-[11px] text-text-secondary">{a.role}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
+            {isClient && (
+              <>
+                {/* Section: Client Rating */}
+                <div>
+                  <label className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-text-secondary uppercase">
+                    Client Satisfaction Score
+                    <span className="text-text-secondary/50 ml-1 font-normal normal-case tracking-normal">
+                      — optional
+                    </span>
+                  </label>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    If you skip this, the payout is not reduced: it stays the
+                    same as a project rated 8 or higher.
+                  </p>
+                  <div className="mt-3">
+                    <StarRating
+                      value={clientRating}
+                      onChange={setClientRating}
+                    />
+                    {errors.clientRating && (
+                      <p className="mt-1.5 text-xs text-status-bad">
+                        {errors.clientRating}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
+
+                {/* Section: Testimonials */}
+                {assignees.length > 0 && (
+                  <div>
+                    <label className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-text-secondary uppercase">
+                      Testimonials Received
+                    </label>
+                    <p className="mt-1 text-xs text-text-secondary">
+                      Check the team members from whom a client testimonial was
+                      collected.
+                    </p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {assignees.map((a) => {
+                        const checked = selectedAssignees.includes(a.id);
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => toggleAssignee(a.id)}
+                            className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all ${
+                              checked
+                                ? "border-status-good/60 bg-status-good/15 shadow-[0_0_16px_-4px_rgba(52,217,164,0.4)]"
+                                : "glass-input border-white/10 hover:border-white/20"
+                            }`}
+                          >
+                            <div
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                                checked
+                                  ? "border-status-good bg-status-good text-[#04140f]"
+                                  : "border-border-subtle"
+                              }`}
+                            >
+                              {checked && (
+                                <svg
+                                  className="h-3 w-3"
+                                  viewBox="0 0 12 12"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M2 6l3 3 5-5"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-text-primary">
+                                {a.name}
+                              </p>
+                              <p className="truncate text-[11px] text-text-secondary">
+                                {a.role}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Section: Closure Notes */}
@@ -340,7 +393,9 @@ export function ClosureModal({
           {/* Footer */}
           <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-white/10 bg-[rgba(10,10,40,0.85)] px-6 py-4 backdrop-blur-md">
             <p className="text-xs text-text-secondary">
-              {isEdit ? "Updates will be reflected immediately." : "This will mark the project as officially closed."}
+              {isEdit
+                ? "Updates will be reflected immediately."
+                : "This will mark the project as officially closed."}
             </p>
             <div className="flex items-center gap-3">
               <button
