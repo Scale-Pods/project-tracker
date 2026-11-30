@@ -17,6 +17,7 @@ export async function addProject(
   const assigneePayoutRoles = formData.getAll("assigneePayoutRole").map(String);
 
   const input: AddProjectInput = {
+    projectType: String(formData.get("projectType") ?? ""),
     clientName: String(formData.get("clientName") ?? "").trim(),
     projectName: String(formData.get("projectName") ?? "").trim(),
     scope: String(formData.get("scope") ?? "").trim(),
@@ -45,12 +46,17 @@ export async function addProject(
   }
 
   const supabase = createServiceRoleClient();
-  const dealSize = Number(input.projectValue.replace(/,/g, ""));
+
+  // Only client projects carry a client name and a deal size. SaaS and internal
+  // projects are stored with neither, as the database requires.
+  const isClient = input.projectType === "Client";
+  const dealSize = isClient ? Number(input.projectValue.replace(/,/g, "")) : null;
 
   const { data: project, error: projectError } = await supabase
     .from("projects")
     .insert({
-      client_name: input.clientName,
+      project_type: input.projectType as "Client" | "SaaS Product" | "Internal",
+      client_name: isClient ? input.clientName : null,
       project_name: input.projectName,
       scope: input.scope,
       priority: input.priority,

@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { StatusBadge, PriorityBadge, StageBadge, UnverifiedFlag } from "@/components/ui/Badge";
+import {
+  StatusBadge,
+  PriorityBadge,
+  ProjectTypeBadge,
+  StageBadge,
+  UnverifiedFlag,
+} from "@/components/ui/Badge";
 import { TruncatedText } from "@/components/ui/TruncatedText";
 import { EditProjectButton } from "@/components/projects/EditProjectButton";
 import { ProjectComments } from "@/components/projects/ProjectComments";
@@ -57,7 +63,9 @@ export function ProjectHeader({
               </h1>
               {project.unverified && <UnverifiedFlag />}
             </div>
-            <p className="mt-1.5 text-base text-text-secondary">{project.client_name}</p>
+            {project.client_name && (
+              <p className="mt-1.5 text-base text-text-secondary">{project.client_name}</p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <StatusBadge status={project.actual_end_date ? "Completed" : project.status} />
@@ -66,6 +74,7 @@ export function ProjectHeader({
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
+          <ProjectTypeBadge type={project.project_type} />
           <StageBadge stage={project.stage} />
           {/* Priority only matters while the project is still running. */}
           {!completed && <PriorityBadge priority={project.priority} />}
@@ -86,7 +95,9 @@ export function ProjectHeader({
         )}
 
         <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border-subtle pt-6 sm:grid-cols-3 lg:grid-cols-5">
-          <Stat label="Deal size" value={formatCurrency(project.project_value)} />
+          {project.project_value !== null && (
+            <Stat label="Deal size" value={formatCurrency(project.project_value)} />
+          )}
           <Stat
             label="Development timeline"
             value={formatDateRange(project.dev_start_date, project.dev_end_date)}

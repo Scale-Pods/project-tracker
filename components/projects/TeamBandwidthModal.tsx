@@ -9,7 +9,7 @@ import type { TeamMemberWorkload, WorkloadProjectRef } from "@/lib/types";
 function ProjectChip({ project }: { project: WorkloadProjectRef }) {
   return (
     <span
-      title={project.client_name}
+      title={project.client_name ?? project.project_name}
       className="inline-flex items-center rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-xs text-text-primary"
     >
       {project.project_name}

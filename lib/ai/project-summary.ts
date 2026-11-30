@@ -81,7 +81,7 @@ function buildSummaryPrompt({
       project.client_rating !== null ? `Client satisfaction: ${project.client_rating}/10` : null;
     return `You are writing a status summary for an internal project-tracking dashboard. This project is COMPLETED. Using ONLY the facts listed below, write a highly professional, well-structured, accurate summary of how the project went and its outcome in 80 words or fewer. Do not mention milestones, open blockers or pending tasks. Do not invent any detail not present below. Do not use markdown formatting. Return only the summary paragraph, nothing else.
 
-Project: ${project.project_name} (client: ${project.client_name})
+Project: ${project.project_name}${project.client_name ? ` (client: ${project.client_name})` : ` (${project.project_type})`}
 Completed on: ${project.actual_end_date}
 Final delay: ${project.dev_delay_days} day(s)${ratingLine ? `\n${ratingLine}` : ""}
 
@@ -91,7 +91,7 @@ ${recentActivity}`;
 
   return `You are writing a status summary for an internal project-tracking dashboard. Using ONLY the facts listed below, write a highly professional, well-structured, accurate, task-level summary of this project in 100 words or fewer. Cover ongoing activity, open blockers, and open pending tasks. Do not invent any detail not present below. Do not use markdown formatting. Return only the summary paragraph, nothing else.
 
-Project: ${project.project_name} (client: ${project.client_name})
+Project: ${project.project_name}${project.client_name ? ` (client: ${project.client_name})` : ` (${project.project_type})`}
 Status: ${project.status} | Stage: ${project.stage} | Delay: ${project.dev_delay_days} day(s)
 ${progressLine}
 Milestones: ${doneMilestones}/${milestones.length} done

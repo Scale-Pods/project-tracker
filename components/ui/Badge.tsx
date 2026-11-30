@@ -71,6 +71,16 @@ export function StageBadge({ stage }: { stage: string }) {
   return <Badge tone="neutral">{stage}</Badge>;
 }
 
+const PROJECT_TYPE_TONE: Record<string, BadgeTone> = {
+  Client: "accent",
+  "SaaS Product": "good",
+  Internal: "warn",
+};
+
+export function ProjectTypeBadge({ type }: { type: string }) {
+  return <Badge tone={PROJECT_TYPE_TONE[type] ?? "neutral"}>{type}</Badge>;
+}
+
 const PAYOUT_ROLE_TONE: Record<string, BadgeTone> = {
   Owner: "accent",
   Support: "neutral",

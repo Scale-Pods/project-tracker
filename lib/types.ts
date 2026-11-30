@@ -14,9 +14,20 @@ export const CANONICAL_STAGES = [
   "Completed",
 ] as const;
 
+// "Client" projects have a client name and a deal size. "SaaS Product" and
+// "Internal" projects have neither.
+export const PROJECT_TYPES = ["Client", "SaaS Product", "Internal"] as const;
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+
+export function isClientProject(project: { project_type: string }): boolean {
+  return project.project_type === "Client";
+}
+
 export type Project = {
   id: string;
-  client_name: string;
+  project_type: ProjectType;
+  /** Null for SaaS Product and Internal projects. */
+  client_name: string | null;
   project_name: string;
   scope: string;
   priority: string;
@@ -28,7 +39,8 @@ export type Project = {
   support_end_date: string;
   actual_end_date: string | null;
   notes: string | null;
-  project_value: number;
+  /** Null for SaaS Product and Internal projects (there is no deal). */
+  project_value: number | null;
   client_rating: number | null;
   dev_delay_days: number;
   awaiting_closure_data: boolean;

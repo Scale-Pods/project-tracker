@@ -59,7 +59,7 @@ export function ProjectsExplorer({
       if (
         q &&
         !p.project_name.toLowerCase().includes(q) &&
-        !p.client_name.toLowerCase().includes(q)
+        !(p.client_name ?? "").toLowerCase().includes(q)
       ) {
         return false;
       }
@@ -77,7 +77,8 @@ export function ProjectsExplorer({
         (a, b) => new Date(a.support_end_date).getTime() - new Date(b.support_end_date).getTime()
       );
     } else if (sort === "project_value") {
-      copy.sort((a, b) => b.project_value - a.project_value);
+      // Projects with no deal (SaaS, internal) sort as zero.
+      copy.sort((a, b) => (b.project_value ?? 0) - (a.project_value ?? 0));
     } else {
       copy.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
     }

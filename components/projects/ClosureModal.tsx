@@ -178,8 +178,12 @@ export function ClosureModal({
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
               <span className="font-medium text-text-primary">{project.project_name}</span>
-              {" "}for{" "}
-              <span className="text-text-primary">{project.client_name}</span>
+              {project.client_name && (
+                <>
+                  {" "}for{" "}
+                  <span className="text-text-primary">{project.client_name}</span>
+                </>
+              )}
             </p>
           </div>
           <button

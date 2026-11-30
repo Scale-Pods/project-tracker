@@ -45,7 +45,7 @@ export function ProjectComments({
       </div>
 
       {/* The main area: posted comments, newest first. Scrolls on its own. */}
-      <div className="h-80 overflow-y-auto px-4 py-4">
+      <div className="h-56 overflow-y-auto px-4 py-4">
         {comments.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
             <p className="text-sm text-text-secondary">No comments yet</p>

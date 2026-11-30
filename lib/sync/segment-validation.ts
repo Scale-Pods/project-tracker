@@ -15,7 +15,7 @@ export type TranscriptSection = {
   confidence: number;
 };
 
-export type SegmentProject = { id: string; project_name: string; client_name: string };
+export type SegmentProject = { id: string; project_name: string; client_name: string | null };
 
 // Below this a section is treated as unmatched downstream (same 0.5 floor as
 // MIN_PROJECT_MATCH_CONFIDENCE in apply-writes.ts).
@@ -155,9 +155,11 @@ export function verifyProjectNamed(
       .map((s) => s.text)
       .join(" ");
 
+    // A SaaS or internal project has no client name, so only its project name counts.
     const named =
       !!project &&
-      (textMentionsName(callout, project.project_name) || textMentionsName(callout, project.client_name));
+      (textMentionsName(callout, project.project_name) ||
+        (project.client_name !== null && textMentionsName(callout, project.client_name)));
 
     // Not named at the call-out: demote to unmatched (a human sees it in the
     // needs-registration queue) rather than guess a registered project.
@@ -206,6 +208,7 @@ export function fallbackSections(
   const needles = projects.map((p) => ({
     id: p.id,
     names: [p.project_name, p.client_name]
+      .filter((n): n is string => n !== null)
       .map((n) => n.trim().toLowerCase())
       .filter((n) => n.length >= FALLBACK_MIN_NAME_CHARS),
   }));

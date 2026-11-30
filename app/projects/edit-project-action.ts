@@ -20,8 +20,25 @@ export async function editProject(
   const assigneePayoutRoles = formData.getAll("assigneePayoutRole").map(String);
   const removedAssigneeIds = formData.getAll("removedAssigneeId").map(String).filter(Boolean);
 
+  // Whether this is a client project comes from the stored row, never from the
+  // form: it decides whether a deal size is required and saved.
+  const supabase = createServiceRoleClient();
+  const { data: stored, error: storedError } = await supabase
+    .from("projects")
+    .select("project_type")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (storedError) {
+    return { status: "error", message: `Couldn't load the project: ${storedError.message}` };
+  }
+  if (!stored) {
+    return { status: "error", message: "That project no longer exists." };
+  }
+  const isClient = stored.project_type === "Client";
+
   const input: EditProjectInput = {
     projectId,
+    isClient,
     scope: String(formData.get("scope") ?? "").trim(),
     priority: String(formData.get("priority") ?? ""),
     projectValue: String(formData.get("projectValue") ?? ""),
@@ -47,8 +64,9 @@ export async function editProject(
     };
   }
 
-  const supabase = createServiceRoleClient();
-  const dealSize = Number(input.projectValue.replace(/,/g, ""));
+  // Deal size is saved for client projects only; SaaS and internal projects
+  // have none (see the database check constraint).
+  const dealSize = isClient ? Number(input.projectValue.replace(/,/g, "")) : null;
 
   const { data: project, error: projectError } = await supabase
     .from("projects")

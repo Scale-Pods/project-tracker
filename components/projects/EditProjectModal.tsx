@@ -11,7 +11,7 @@ import {
   PRIORITY_OPTIONS,
   type EditProjectState,
 } from "@/lib/validation";
-import type { Project, ProjectAssignee } from "@/lib/types";
+import { isClientProject, type Project, type ProjectAssignee } from "@/lib/types";
 
 type AssigneeRow = { key: string; id?: string; name: string; role: string; payoutRole: string };
 
@@ -83,6 +83,7 @@ function EditProjectModalContent({
       : [{ key: "row-0", name: "", role: "", payoutRole: "Support" }]
   );
   const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const isClient = isClientProject(project);
   const [projectValueDisplay, setProjectValueDisplay] = useState(
     project.project_value ? project.project_value.toLocaleString("en-IN") : ""
   );
@@ -147,7 +148,8 @@ function EditProjectModalContent({
               Edit project
             </h2>
             <p className="mt-1 text-sm text-text-secondary">
-              {project.project_name} for {project.client_name}
+              {project.project_name}
+              {project.client_name && <> for {project.client_name}</>}
             </p>
           </div>
           <button
@@ -208,23 +210,26 @@ function EditProjectModalContent({
               </select>
               <FieldError message={errors.priority} />
             </div>
-            <div>
-              <label className={labelClasses} htmlFor="projectValue">
-                Deal size (₹)
-              </label>
-              <input
-                id="projectValue"
-                name="projectValue"
-                type="text"
-                inputMode="numeric"
-                required
-                value={projectValueDisplay}
-                onChange={handleProjectValueChange}
-                className={inputClasses}
-                placeholder="5,00,000"
-              />
-              <FieldError message={errors.projectValue} />
-            </div>
+            {/* Deal size exists only for client projects. */}
+            {isClient && (
+              <div>
+                <label className={labelClasses} htmlFor="projectValue">
+                  Deal size (₹)
+                </label>
+                <input
+                  id="projectValue"
+                  name="projectValue"
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={projectValueDisplay}
+                  onChange={handleProjectValueChange}
+                  className={inputClasses}
+                  placeholder="5,00,000"
+                />
+                <FieldError message={errors.projectValue} />
+              </div>
+            )}
           </div>
 
           <div>

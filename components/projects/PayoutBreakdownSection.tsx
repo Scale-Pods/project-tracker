@@ -53,7 +53,7 @@ export function PayoutBreakdownSection({
         <StatTile
           label="Incentive pool (10%)"
           value={formatCurrency(incentivePool)}
-          hint={`${formatCurrency(project.project_value)} project value`}
+          hint={`${formatCurrency(project.project_value ?? 0)} project value`}
         />
         <StatTile
           label="Quality bonus"

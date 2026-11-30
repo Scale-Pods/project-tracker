@@ -89,14 +89,17 @@ export type PayoutBreakdown = {
  * Returns null until the project is closed (completion date exists) — before
  * that, the Speed Bonus isn't yet determined. The client rating is optional:
  * without one the Quality Bonus simply doesn't apply (see qualityFactor).
+ * SaaS and internal projects have no deal, so there is no pool and no payout.
  */
 export function computePayoutBreakdown(
   project: Project,
   assignees: ProjectAssignee[]
 ): PayoutBreakdown | null {
   if (!project.actual_end_date) return null;
+  if (project.project_value === null) return null;
 
-  const incentivePool = project.project_value * INCENTIVE_POOL_RATE;
+  const projectValue = project.project_value;
+  const incentivePool = projectValue * INCENTIVE_POOL_RATE;
   const delayDays = closureDelayDays(project);
   const quality = qualityFactor(project.client_rating);
   const speed = speedFactor(delayDays);
@@ -130,7 +133,7 @@ export function computePayoutBreakdown(
   }
 
   return {
-    projectValue: project.project_value,
+    projectValue,
     incentivePool,
     clientRating: project.client_rating,
     delayDays,

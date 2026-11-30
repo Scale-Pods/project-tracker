@@ -9,7 +9,8 @@ import { createServiceRoleClient } from "@/lib/supabase/server-client";
 export type SyncContext = {
   projects: {
     id: string;
-    client_name: string;
+    /** Null for SaaS Product and Internal projects. */
+    client_name: string | null;
     project_name: string;
     scope: string;
     stage: string;

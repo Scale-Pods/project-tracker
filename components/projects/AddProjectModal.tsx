@@ -8,9 +8,10 @@ import {
   PAYOUT_ROLE_LABEL,
   PAYOUT_ROLE_OPTIONS,
   PRIORITY_OPTIONS,
+  PROJECT_TYPE_OPTIONS,
   type AddProjectState,
 } from "@/lib/validation";
-import type { ProjectWithAssignees } from "@/lib/types";
+import type { ProjectType, ProjectWithAssignees } from "@/lib/types";
 
 type AssigneeRow = { key: string };
 
@@ -71,6 +72,8 @@ function AddProjectModalContent({
   const [devEndDate, setDevEndDate] = useState("");
   const [supportStartDate, setSupportStartDate] = useState("");
   const [projectValueDisplay, setProjectValueDisplay] = useState("");
+  const [projectType, setProjectType] = useState<ProjectType>("Client");
+  const isClient = projectType === "Client";
   const rowCounter = useRef(1);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -145,19 +148,24 @@ function AddProjectModalContent({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClasses} htmlFor="clientName">
-                Client name
+              <label className={labelClasses} htmlFor="projectType">
+                Project type
               </label>
-              <input
-                id="clientName"
-                name="clientName"
-                type="text"
+              <select
+                id="projectType"
+                name="projectType"
                 required
-                defaultValue={state.submitted?.clientName}
+                value={projectType}
+                onChange={(e) => setProjectType(e.target.value as ProjectType)}
                 className={inputClasses}
-                placeholder="Acme Corp"
-              />
-              <FieldError message={errors.clientName} />
+              >
+                {PROJECT_TYPE_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              <FieldError message={errors.projectType} />
             </div>
             <div>
               <label className={labelClasses} htmlFor="projectName">
@@ -175,6 +183,44 @@ function AddProjectModalContent({
               <FieldError message={errors.projectName} />
             </div>
           </div>
+
+          {/* Client name and deal size exist only for client projects. */}
+          {isClient && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className={labelClasses} htmlFor="clientName">
+                  Client name
+                </label>
+                <input
+                  id="clientName"
+                  name="clientName"
+                  type="text"
+                  required
+                  defaultValue={state.submitted?.clientName}
+                  className={inputClasses}
+                  placeholder="Acme Corp"
+                />
+                <FieldError message={errors.clientName} />
+              </div>
+              <div>
+                <label className={labelClasses} htmlFor="projectValue">
+                  Deal size (₹)
+                </label>
+                <input
+                  id="projectValue"
+                  name="projectValue"
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={projectValueDisplay}
+                  onChange={handleProjectValueChange}
+                  className={inputClasses}
+                  placeholder="5,00,000"
+                />
+                <FieldError message={errors.projectValue} />
+              </div>
+            </div>
+          )}
 
           <div>
             <label className={labelClasses} htmlFor="scope">
@@ -289,37 +335,18 @@ function AddProjectModalContent({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className={labelClasses} htmlFor="projectValue">
-                Deal size (₹)
-              </label>
-              <input
-                id="projectValue"
-                name="projectValue"
-                type="text"
-                inputMode="numeric"
-                required
-                value={projectValueDisplay}
-                onChange={handleProjectValueChange}
-                className={inputClasses}
-                placeholder="5,00,000"
-              />
-              <FieldError message={errors.projectValue} />
-            </div>
-            <div>
-              <label className={labelClasses} htmlFor="notes">
-                Notes <span className="text-text-secondary">(optional)</span>
-              </label>
-              <input
-                id="notes"
-                name="notes"
-                type="text"
-                defaultValue={state.submitted?.notes}
-                className={inputClasses}
-                placeholder="Onboarding context…"
-              />
-            </div>
+          <div>
+            <label className={labelClasses} htmlFor="notes">
+              Notes <span className="text-text-secondary">(optional)</span>
+            </label>
+            <input
+              id="notes"
+              name="notes"
+              type="text"
+              defaultValue={state.submitted?.notes}
+              className={inputClasses}
+              placeholder="Onboarding context…"
+            />
           </div>
 
           <div>

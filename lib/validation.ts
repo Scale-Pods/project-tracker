@@ -1,4 +1,4 @@
-import type { Project, ProjectWithAssignees } from "@/lib/types";
+import { PROJECT_TYPES, type Project, type ProjectWithAssignees } from "@/lib/types";
 
 export type AssigneeInput = {
   name: string;
@@ -7,6 +7,8 @@ export type AssigneeInput = {
 };
 
 export type AddProjectInput = {
+  projectType: string;
+  /** Only used when projectType is "Client"; ignored otherwise. */
   clientName: string;
   projectName: string;
   scope: string;
@@ -15,10 +17,13 @@ export type AddProjectInput = {
   devEndDate: string;
   supportStartDate: string;
   supportEndDate: string;
+  /** Only used when projectType is "Client"; ignored otherwise. */
   projectValue: string;
   notes: string;
   assignees: AssigneeInput[];
 };
+
+export const PROJECT_TYPE_OPTIONS = PROJECT_TYPES;
 
 export const PRIORITY_OPTIONS = ["High", "Medium", "Low"] as const;
 export const PAYOUT_ROLE_OPTIONS = ["Owner", "Support"] as const;
@@ -88,7 +93,9 @@ export function validateAddProjectInput(input: AddProjectInput): {
 } {
   const errors: Record<string, string> = {};
 
-  if (!input.clientName.trim()) errors.clientName = "Client name is required.";
+  if (!PROJECT_TYPE_OPTIONS.includes(input.projectType as (typeof PROJECT_TYPE_OPTIONS)[number])) {
+    errors.projectType = "Select a project type.";
+  }
   if (!input.projectName.trim()) errors.projectName = "Project name is required.";
   if (!input.scope.trim()) errors.scope = "Scope is required.";
   if (!PRIORITY_OPTIONS.includes(input.priority as (typeof PRIORITY_OPTIONS)[number])) {
@@ -96,9 +103,11 @@ export function validateAddProjectInput(input: AddProjectInput): {
   }
   validateTimelineFields(input, errors);
 
-  const dealSize = Number(input.projectValue.replace(/,/g, ""));
-  if (!input.projectValue || Number.isNaN(dealSize) || dealSize <= 0) {
-    errors.projectValue = "Enter a valid deal size.";
+  // Client name and deal size belong to client projects only.
+  if (input.projectType === "Client") {
+    if (!input.clientName.trim()) errors.clientName = "Client name is required.";
+    const problem = dealSizeError(input.projectValue);
+    if (problem) errors.projectValue = problem;
   }
 
   const namedAssignees = input.assignees.filter((a) => a.name.trim());
@@ -116,10 +125,19 @@ export function validateAddProjectInput(input: AddProjectInput): {
   return { valid: Object.keys(errors).length === 0, errors };
 }
 
+/** Error text for a deal size, or null when it's a valid positive amount. */
+function dealSizeError(raw: string): string | null {
+  const dealSize = Number(raw.replace(/,/g, ""));
+  if (!raw || Number.isNaN(dealSize) || dealSize <= 0) return "Enter a valid deal size.";
+  return null;
+}
+
 export type EditAssigneeInput = AssigneeInput & { id?: string };
 
 export type EditProjectInput = {
   projectId: string;
+  /** Whether the project is a client project (deal size is edited only then). */
+  isClient: boolean;
   scope: string;
   priority: string;
   projectValue: string;
@@ -155,9 +173,10 @@ export function validateEditProjectInput(input: EditProjectInput): {
 
   validateTimelineFields(input, errors);
 
-  const dealSize = Number(input.projectValue.replace(/,/g, ""));
-  if (!input.projectValue || Number.isNaN(dealSize) || dealSize <= 0) {
-    errors.projectValue = "Enter a valid deal size.";
+  // The deal size is only edited for client projects (input.isClient says which).
+  if (input.isClient) {
+    const problem = dealSizeError(input.projectValue);
+    if (problem) errors.projectValue = problem;
   }
 
   const namedAssignees = input.assignees.filter((a) => a.name.trim());

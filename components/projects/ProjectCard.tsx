@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StatusBadge, PriorityBadge, StageBadge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
+import { ProjectTypeBadge } from "@/components/ui/Badge";
 import {
   formatCurrency,
   formatDate,
@@ -30,8 +31,12 @@ export function ProjectCard({
       className="animate-card-in glass-card glass-card-interactive group relative flex flex-col overflow-hidden rounded-2xl hover:-translate-y-1 focus-visible:-translate-y-1"
     >
       <div className="flex flex-1 flex-col p-5">
-        {/* Always the development timeline (not the support window), always first. */}
-        <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
+        <div>
+          <ProjectTypeBadge type={project.project_type} />
+        </div>
+
+        {/* The development timeline (not the support window), right under the type. */}
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-xs">
           <span className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
             Development timeline
           </span>
@@ -45,9 +50,9 @@ export function ProjectCard({
             <h3 className="truncate text-lg font-medium text-text-primary">
               {project.project_name}
             </h3>
-            <p className="mt-0.5 truncate text-sm text-text-secondary">
-              {project.client_name}
-            </p>
+            {project.client_name && (
+              <p className="mt-0.5 truncate text-sm text-text-secondary">{project.client_name}</p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {project.unverified && (
@@ -82,14 +87,18 @@ export function ProjectCard({
         )}
 
         <div className="mt-5 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
-              Deal size
-            </p>
-            <p className="text-sm font-medium tabular-nums text-text-primary">
-              {formatCurrency(project.project_value)}
-            </p>
-          </div>
+          {project.project_value !== null ? (
+            <div className="min-w-0">
+              <p className="text-[11px] tracking-[0.08em] text-text-secondary uppercase">
+                Deal size
+              </p>
+              <p className="text-sm font-medium tabular-nums text-text-primary">
+                {formatCurrency(project.project_value)}
+              </p>
+            </div>
+          ) : (
+            <span aria-hidden="true" />
+          )}
 
           {visibleAssignees.length > 0 && (
             <div className="flex shrink-0 items-center -space-x-2">

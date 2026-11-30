@@ -78,7 +78,8 @@ export default async function ProjectDetailPage({
 
   // The payout needs only the completion date: the client rating is optional,
   // and a project closed without one is paid with no quality adjustment.
-  const showPayout = completed;
+  // A payout needs a deal, so SaaS and internal projects have no Payout section.
+  const showPayout = completed && project.project_value !== null;
 
   // Closure section always shown so any project can be manually closed from the UI.
   // SectionNav "Closure" link also always shown.
