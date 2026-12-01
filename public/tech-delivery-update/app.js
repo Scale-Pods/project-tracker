@@ -650,6 +650,12 @@ async function syncFromN8n(historyOnly = false) {
       state.availableDates = Array.isArray(data.availableDates) ? data.availableDates : [];
       state.previousRows = Array.isArray(data.previousRows) ? data.previousRows : [];
 
+      if (data.sentToday) {
+        const badge = document.getElementById("dispatchBadge");
+        badge.textContent = data.sentTime ? `Sent Today (${data.sentTime})` : "Sent Today";
+        badge.className = "badge badge-sent";
+      }
+
       if (historyOnly) {
         renderDateFilter();
         return;
