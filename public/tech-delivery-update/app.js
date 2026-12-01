@@ -374,6 +374,28 @@ function renderDateFilter() {
   select.value = state.selectedDate;
 }
 
+const WORK_TYPE_OPTIONS = ["NA", "Client", "Internal", "SaaS"];
+const BLOCKER_CATEGORY_OPTIONS = [
+  "NA",
+  "Client Dependency",
+  "Technical Dependency",
+  "Team Dependency",
+  "Scope Change",
+  "Priority Change",
+  "Estimation",
+  "Approval/Input"
+];
+
+function renderSelectOptions(options, currentVal) {
+  const val = (currentVal || "NA").trim();
+  const matched = options.find(o => o.toLowerCase() === val.toLowerCase());
+  const list = matched || !val ? options : [...options, val];
+  return list.map(opt => {
+    const isSelected = opt.toLowerCase() === val.toLowerCase();
+    return `<option value="${esc(opt)}" ${isSelected ? "selected" : ""}>${esc(opt)}</option>`;
+  }).join("");
+}
+
 function autoSizeTextarea(el) {
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight}px`;
@@ -419,7 +441,11 @@ function renderTable() {
       <td data-label="Project / Client"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="project">${esc(row.project)}</textarea></td>
       <td data-label="Project Lead"><input class="cell-input" ${ro} data-idx="${idx}" data-field="lead" value="${esc(row.lead)}" /></td>
       <td data-label="Team Member"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="member">${esc(row.member)}</textarea></td>
-      <td data-label="Work Type"><input class="cell-input" ${ro} data-idx="${idx}" data-field="workType" value="${esc(row.workType || "NA")}" /></td>
+      <td data-label="Work Type">
+        <select class="cell-select" ${ro} data-idx="${idx}" data-field="workType">
+          ${renderSelectOptions(WORK_TYPE_OPTIONS, row.workType)}
+        </select>
+      </td>
       <td data-label="Today's Commitment"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="commitment">${esc(row.commitment)}</textarea></td>
       <td data-label="Expected Output / EOD Deliverable"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="expectedOutput">${esc(row.expectedOutput || "NA")}</textarea></td>
       <td data-label="Overall Project Due Date"><input class="cell-input" ${ro} data-idx="${idx}" data-field="deliveryDate" value="${esc(row.deliveryDate)}" /></td>
@@ -431,7 +457,11 @@ function renderTable() {
         </select>
       </td>
       <td data-label="Blocker / Dependency"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="blocker">${esc(row.blocker)}</textarea></td>
-      <td data-label="Blocker Category"><input class="cell-input" ${ro} data-idx="${idx}" data-field="blockerCategory" value="${esc(row.blockerCategory || "NA")}" /></td>
+      <td data-label="Blocker Category">
+        <select class="cell-select" ${ro} data-idx="${idx}" data-field="blockerCategory">
+          ${renderSelectOptions(BLOCKER_CATEGORY_OPTIONS, row.blockerCategory)}
+        </select>
+      </td>
       <td data-label="Next Action"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="nextAction">${esc(row.nextAction)}</textarea></td>
       <td data-label="Owner"><input class="cell-input" ${ro} data-idx="${idx}" data-field="owner" value="${esc(row.owner || "NA")}" /></td>
       <td data-label="Actions">
@@ -684,10 +714,10 @@ function init() {
 
   document.getElementById("sheetTableBody").addEventListener("change", e => {
     const { idx, field } = e.target.dataset;
-    if (idx !== undefined && field === "status") {
-      state.rows[Number(idx)].status = e.target.value;
+    if (idx !== undefined && field) {
+      state.rows[Number(idx)][field] = e.target.value;
       saveDraft();
-      renderTable();
+      if (field === "status") renderTable();
     }
   });
 
