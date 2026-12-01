@@ -284,38 +284,36 @@ function buildEmailHtml() {
     const color = sLower.includes("block") ? "#dc2626" : sLower.includes("done") ? "#059669" : "#d97706";
     return `
       <tr>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;font-weight:500;color:#111827;">${esc(r.project)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;">${esc(r.lead)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;">${esc(r.member)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;white-space:nowrap;color:#374151;">${esc(r.deliveryDate)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#111827;">${esc(r.commitment)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;font-weight:600;color:${color};">${esc(r.status)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;">${esc(r.blocker)}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;">${esc(r.nextAction)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;font-weight:500;color:#111827;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.project)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.lead)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.member)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.deliveryDate)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#111827;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.commitment)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;font-weight:600;color:${color};word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.status)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.blocker)}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e5e7eb;vertical-align:top;color:#374151;word-wrap:break-word;overflow-wrap:anywhere;">${esc(r.nextAction)}</td>
       </tr>
     `;
   }).join("");
 
   return `
-    <div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111827;width:100%;max-width:100%;">
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#111827;width:100%;max-width:100%;">
       ${notesHtml}
-      <div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;">
-      <table style="width:100%;min-width:720px;border-collapse:collapse;font-size:12.5px;text-align:left;">
+      <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px;text-align:left;">
         <thead>
           <tr style="background:#f9fafb;border-bottom:2px solid #d1d5db;">
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Project / Client</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Project Lead</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Team Member</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Delivery Date</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Today's Commitment</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">EOD Status</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Blocker / Risk</th>
-            <th style="padding:10px 12px;font-weight:700;color:#111827;">Next Action</th>
+            <th style="width:11%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Project / Client</th>
+            <th style="width:8%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Project Lead</th>
+            <th style="width:9%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Team Member</th>
+            <th style="width:10%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Delivery Date</th>
+            <th style="width:18%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Today's Commitment</th>
+            <th style="width:9%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">EOD Status</th>
+            <th style="width:16%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Blocker / Risk</th>
+            <th style="width:19%;padding:7px 4px;font-weight:700;color:#111827;word-wrap:break-word;">Next Action</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
-      </div>
       <div style="margin-top:20px;font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#111827;">
         <div><strong>Overall:</strong> ${sum.overall} Projects</div>
         <div><strong>Completed:</strong> ${sum.completed}</div>
