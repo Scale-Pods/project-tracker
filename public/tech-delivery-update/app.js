@@ -396,6 +396,28 @@ function renderSelectOptions(options, currentVal) {
   }).join("");
 }
 
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function toDateInputValue(val) {
+  const s = (val || "").trim();
+  if (!s || s === "NA" || s === "—" || s === "-") return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return "";
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function fromDateInputValue(iso) {
+  if (!iso) return "NA";
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso;
+  const monthIdx = Number(m[2]) - 1;
+  return `${m[3]}-${MONTHS_SHORT[monthIdx] || m[2]}-${m[1]}`;
+}
+
 function autoSizeTextarea(el) {
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight}px`;
@@ -448,7 +470,7 @@ function renderTable() {
       </td>
       <td data-label="Today's Commitment"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="commitment">${esc(row.commitment)}</textarea></td>
       <td data-label="Expected Output / EOD Deliverable"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="expectedOutput">${esc(row.expectedOutput || "NA")}</textarea></td>
-      <td data-label="Overall Project Due Date"><input class="cell-input" ${ro} data-idx="${idx}" data-field="deliveryDate" value="${esc(row.deliveryDate)}" /></td>
+      <td data-label="Overall Project Due Date"><input type="date" class="cell-input cell-date" ${ro} data-idx="${idx}" data-field="deliveryDate" value="${esc(toDateInputValue(row.deliveryDate))}" /></td>
       <td data-label="Status">
         <select class="cell-select status-${esc((row.status || '').split(' ')[0])}" ${ro} data-idx="${idx}" data-field="status">
           ${["Done", "In Progress", "Blocked", "Pending", "At Risk"].map(opt =>
@@ -715,9 +737,11 @@ function init() {
   document.getElementById("sheetTableBody").addEventListener("change", e => {
     const { idx, field } = e.target.dataset;
     if (idx !== undefined && field) {
-      state.rows[Number(idx)][field] = e.target.value;
+      const val = e.target.type === "date" ? fromDateInputValue(e.target.value) : e.target.value;
+      state.rows[Number(idx)][field] = val;
       saveDraft();
       if (field === "status") renderTable();
+      else renderEmailPreview();
     }
   });
 

@@ -249,7 +249,18 @@ h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; }
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table tbody tr:hover { background: var(--surface-hover); }
 
-.cell-input, .cell-textarea, .cell-select {
+.cell-input, .cell-textarea, .cell-date {
+  min-width: 132px;
+  color-scheme: dark;
+}
+.cell-date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+}
+.cell-date::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+.cell-select {
   width: 100%;
   border: 1px solid transparent;
   background: transparent;
@@ -264,6 +275,17 @@ h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; }
   line-height: 1.45;
 }
 
+.cell-date {
+  min-width: 132px;
+  color-scheme: dark;
+}
+.cell-date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+}
+.cell-date::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
 .cell-select {
   min-width: 120px;
   white-space: nowrap;
@@ -420,6 +442,17 @@ h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; }
   .data-table td { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); }
   .data-table td:last-child { border-bottom: none; padding-bottom: 0; }
   .data-table td::before { content: attr(data-label); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
-  .cell-input, .cell-textarea, .cell-select { border-color: var(--border); background: var(--bg); padding: 8px 10px; }
+  .cell-input, .cell-textarea, .cell-date {
+  min-width: 132px;
+  color-scheme: dark;
+}
+.cell-date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.75;
+}
+.cell-date::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+.cell-select { border-color: var(--border); background: var(--bg); padding: 8px 10px; }
   .action-btn { width: 34px; height: 34px; }
 }
