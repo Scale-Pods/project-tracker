@@ -484,8 +484,7 @@ function updateDispatchBadge() {
 }
 
 function getApiUrl(action) {
-  const custom = (state.n8nBaseUrl || "").trim().replace(/\/+$/, "");
-  return custom ? `${custom}/tech-update-${action}` : `/api/tech-update/${action}`;
+  return `/api/tech-update/${action}`;
 }
 
 async function syncFromN8n() {
@@ -646,7 +645,6 @@ function init() {
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      state.n8nBaseUrl = parsed.n8nBaseUrl || "";
       state.myEmail = parsed.myEmail || state.myEmail;
       state.defaultToEmail = parsed.defaultToEmail || state.defaultToEmail;
     } catch {}
@@ -655,7 +653,6 @@ function init() {
   const restored = loadDraft();
   document.getElementById("emailSubject").value = `Tech Update - ${getTodayIST()}`;
   document.getElementById("emailTo").value = state.defaultToEmail;
-  document.getElementById("n8nBaseUrl").value = state.n8nBaseUrl;
   document.getElementById("myEmail").value = state.myEmail;
   document.getElementById("defaultToEmail").value = state.defaultToEmail;
   document.getElementById("escalationToggle").checked = state.escalationRequired;
@@ -824,12 +821,10 @@ function init() {
   document.getElementById("btnSettings").addEventListener("click", () => modal.classList.remove("hidden"));
   document.getElementById("btnCloseSettings").addEventListener("click", () => modal.classList.add("hidden"));
   document.getElementById("btnTestConn").addEventListener("click", async () => {
-    const base = document.getElementById("n8nBaseUrl").value.trim().replace(/\/+$/, "");
     const resEl = document.getElementById("connTestResult");
     resEl.textContent = "Testing...";
     try {
-      const testUrl = base ? `${base}/tech-update-preview` : "/api/tech-update/preview";
-      const r = await fetchWithTimeout(testUrl);
+      const r = await fetchWithTimeout("/api/tech-update/preview");
       resEl.textContent = r.ok ? `Connected (HTTP ${r.status})` : `HTTP ${r.status}`;
     } catch (err) {
       resEl.textContent = `${err.message}`;
@@ -845,12 +840,10 @@ function init() {
   });
 
   document.getElementById("btnSaveSettings").addEventListener("click", () => {
-    state.n8nBaseUrl = document.getElementById("n8nBaseUrl").value.trim();
     state.myEmail = document.getElementById("myEmail").value.trim();
     state.defaultToEmail = document.getElementById("defaultToEmail").value.trim();
     document.getElementById("emailTo").value = state.defaultToEmail;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      n8nBaseUrl: state.n8nBaseUrl,
       myEmail: state.myEmail,
       defaultToEmail: state.defaultToEmail
     }));

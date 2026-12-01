@@ -182,16 +182,12 @@
   <div id="settingsModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>n8n &amp; Email Settings</h2>
+        <h2>Email Settings</h2>
         <button id="btnCloseSettings" class="action-btn" aria-label="Close">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal-body">
-        <label class="field-label">
-          n8n Base Webhook URL (optional override)
-          <input id="n8nBaseUrl" type="url" class="input" placeholder="Leave blank to use server .env proxy" />
-        </label>
         <div class="inline-row">
           <button id="btnTestConn" class="btn btn-secondary">Test Connection</button>
           <span id="connTestResult" class="muted" style="font-size:12px;"></span>
@@ -214,6 +210,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/tech-delivery-update/app.js?v=9"></script>
+  <script src="/tech-delivery-update/app.js?v=10"></script>
 </body>
 </html>
