@@ -631,21 +631,29 @@ function getApiUrl(action) {
   return `/api/tech-update/${action}`;
 }
 
-async function syncFromN8n() {
+async function syncFromN8n(historyOnly = false) {
   const btn = document.getElementById("btnRefresh");
   const origHtml = btn.innerHTML;
-  btn.disabled = true;
-  btn.textContent = "Syncing...";
+  if (!historyOnly) {
+    btn.disabled = true;
+    btn.textContent = "Syncing...";
+  }
 
   try {
     const res = await fetchWithTimeout(getApiUrl("preview"));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (Array.isArray(data.rows)) {
-      state.rows = data.rows;
       state.allRows = Array.isArray(data.allRows) ? data.allRows : [];
       state.availableDates = Array.isArray(data.availableDates) ? data.availableDates : [];
       state.previousRows = Array.isArray(data.previousRows) ? data.previousRows : [];
+
+      if (historyOnly) {
+        renderDateFilter();
+        return;
+      }
+
+      state.rows = data.rows;
       saveDraft();
       const prevBtn = document.getElementById("btnLoadPrev");
       if (prevBtn) {
@@ -662,14 +670,16 @@ async function syncFromN8n() {
       }
       renderTable();
       showToast(`Synced ${data.rows.length} rows for today!`);
-    } else {
+    } else if (!historyOnly) {
       throw new Error("Unexpected response format from n8n");
     }
   } catch (err) {
-    showToast(`Sync failed: ${err.message}`);
+    if (!historyOnly) showToast(`Sync failed: ${err.message}`);
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = origHtml;
+    if (!historyOnly) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
   }
 }
 
@@ -1003,7 +1013,7 @@ function init() {
     syncFromN8n();
   });
 
-  document.getElementById("btnRefresh").addEventListener("click", syncFromN8n);
+  document.getElementById("btnRefresh").addEventListener("click", () => syncFromN8n(false));
   document.getElementById("btnSaveSheet").addEventListener("click", saveToSheet);
   document.getElementById("btnLoadPrev").addEventListener("click", () => {
     if (state.previousRows.length > 0) {
@@ -1017,7 +1027,7 @@ function init() {
 
   updateDispatchBadge();
   renderTable();
-  if (!restored) syncFromN8n();
+  syncFromN8n(restored);
 }
 
 init();
