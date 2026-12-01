@@ -356,13 +356,15 @@ function renderDateFilter() {
   const select = document.getElementById("dateFilter");
   if (!select) return;
   const today = getTodayIST();
+  const [tDD, tMM, tYYYY] = today.split("/");
+  const flippedToday = `${tMM}/${tDD}/${tYYYY}`;
   const yestDate = new Date(Date.now() - 86400000);
   const yesterday = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric"
   }).format(yestDate);
 
   const opts = [`<option value="TODAY">Today (${today}) — Editable</option>`];
-  const pastDates = state.availableDates.filter(d => d !== today).reverse();
+  const pastDates = state.availableDates.filter(d => d !== today && d !== flippedToday).reverse();
   pastDates.forEach(d => {
     const label = d === yesterday ? `Yesterday (${d})` : d;
     opts.push(`<option value="${esc(d)}" ${state.selectedDate === d ? "selected" : ""}>${esc(label)}</option>`);
