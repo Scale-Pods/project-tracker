@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { AddProjectModal } from "@/components/projects/AddProjectModal";
@@ -126,7 +127,13 @@ export function ProjectsExplorer({
               from meetings.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/tech-delivery-update"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border-subtle px-5 py-2.5 text-sm font-medium text-text-primary transition-all duration-150 hover:-translate-y-0.5 hover:border-accent-primary/40"
+            >
+              Daily Tech Update
+            </Link>
             <button
               type="button"
               onClick={() => setBandwidthModalOpen(true)}
