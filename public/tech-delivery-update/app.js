@@ -418,6 +418,95 @@ function fromDateInputValue(iso) {
   return `${m[3]}-${MONTHS_SHORT[monthIdx] || m[2]}-${m[1]}`;
 }
 
+let activeDateIdx = null;
+let dateViewYear = new Date().getFullYear();
+let dateViewMonth = new Date().getMonth();
+
+function closeDatePopover() {
+  const pop = document.getElementById("datePopover");
+  if (pop) pop.classList.add("hidden");
+  activeDateIdx = null;
+}
+
+function renderDatePopover() {
+  const pop = document.getElementById("datePopover");
+  if (!pop || activeDateIdx === null) return;
+  const row = state.rows[activeDateIdx];
+  const selIso = toDateInputValue(row?.deliveryDate || "");
+  const todayIso = toDateInputValue(new Date().toISOString());
+
+  const firstDay = new Date(dateViewYear, dateViewMonth, 1).getDay();
+  const daysInMonth = new Date(dateViewYear, dateViewMonth + 1, 0).getDate();
+  const monthLabel = `${MONTHS_SHORT[dateViewMonth]} ${dateViewYear}`;
+
+  let cells = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+    .map(d => `<div class="date-pop-dow">${d}</div>`).join("");
+  for (let i = 0; i < firstDay; i++) cells += `<div></div>`;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = `${dateViewYear}-${String(dateViewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const cls = [
+      "date-pop-day",
+      iso === selIso ? "is-selected" : "",
+      iso === todayIso ? "is-today" : ""
+    ].filter(Boolean).join(" ");
+    cells += `<button type="button" class="${cls}" data-pick-date="${iso}">${day}</button>`;
+  }
+
+  pop.innerHTML = `
+    <div class="date-pop-head">
+      <button type="button" class="action-btn" data-cal-nav="-1">&lsaquo;</button>
+      <span>${monthLabel}</span>
+      <button type="button" class="action-btn" data-cal-nav="1">&rsaquo;</button>
+    </div>
+    <div class="date-pop-grid">${cells}</div>
+    <div class="date-pop-foot">
+      <button type="button" class="btn-link" data-pick-date="">Clear (NA)</button>
+      <button type="button" class="btn-link" data-pick-date="${todayIso}">Today</button>
+    </div>
+  `;
+}
+
+function openDatePopover(btn, idx) {
+  let pop = document.getElementById("datePopover");
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "datePopover";
+    pop.className = "date-popover hidden";
+    document.body.appendChild(pop);
+    pop.addEventListener("click", e => {
+      e.stopPropagation();
+      const nav = e.target.closest("[data-cal-nav]");
+      if (nav) {
+        dateViewMonth += Number(nav.dataset.calNav);
+        if (dateViewMonth < 0) { dateViewMonth = 11; dateViewYear--; }
+        if (dateViewMonth > 11) { dateViewMonth = 0; dateViewYear++; }
+        renderDatePopover();
+        return;
+      }
+      const pick = e.target.closest("[data-pick-date]");
+      if (pick && activeDateIdx !== null) {
+        state.rows[activeDateIdx].deliveryDate = fromDateInputValue(pick.dataset.pickDate);
+        saveDraft();
+        closeDatePopover();
+        renderTable();
+      }
+    });
+    document.addEventListener("click", closeDatePopover);
+  }
+
+  activeDateIdx = idx;
+  const iso = toDateInputValue(state.rows[idx]?.deliveryDate || "");
+  const base = iso ? new Date(iso + "T00:00:00") : new Date();
+  dateViewYear = base.getFullYear();
+  dateViewMonth = base.getMonth();
+
+  const rect = btn.getBoundingClientRect();
+  pop.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 300)}px`;
+  pop.style.left = `${Math.min(rect.left, window.innerWidth - 280)}px`;
+  renderDatePopover();
+  pop.classList.remove("hidden");
+}
+
 function autoSizeTextarea(el) {
   el.style.height = "auto";
   el.style.height = `${el.scrollHeight}px`;
@@ -470,7 +559,12 @@ function renderTable() {
       </td>
       <td data-label="Today's Commitment"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="commitment">${esc(row.commitment)}</textarea></td>
       <td data-label="Expected Output / EOD Deliverable"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="expectedOutput">${esc(row.expectedOutput || "NA")}</textarea></td>
-      <td data-label="Overall Project Due Date"><input type="date" class="cell-input cell-date" ${ro} data-idx="${idx}" data-field="deliveryDate" value="${esc(toDateInputValue(row.deliveryDate))}" /></td>
+      <td data-label="Overall Project Due Date">
+        <button type="button" class="cell-input cell-date-btn" ${ro} data-date-picker="${idx}">
+          <span>${esc(row.deliveryDate || "NA")}</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </button>
+      </td>
       <td data-label="Status">
         <select class="cell-select status-${esc((row.status || '').split(' ')[0])}" ${ro} data-idx="${idx}" data-field="status">
           ${["Done", "In Progress", "Blocked", "Pending", "At Risk"].map(opt =>
@@ -746,6 +840,12 @@ function init() {
   });
 
   document.getElementById("sheetTableBody").addEventListener("click", e => {
+    const dateBtn = e.target.closest("[data-date-picker]");
+    if (dateBtn) {
+      e.stopPropagation();
+      openDatePopover(dateBtn, Number(dateBtn.dataset.datePicker));
+      return;
+    }
     const btn = e.target.closest("button");
     if (!btn) return;
     if (btn.dataset.delete !== undefined) {

@@ -249,18 +249,7 @@ h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; }
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table tbody tr:hover { background: var(--surface-hover); }
 
-.cell-input, .cell-textarea, .cell-date {
-  min-width: 132px;
-  color-scheme: dark;
-}
-.cell-date::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.75;
-}
-.cell-date::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
-}
-.cell-select {
+.cell-input, .cell-textarea, .cell-select {
   width: 100%;
   border: 1px solid transparent;
   background: transparent;
@@ -275,17 +264,70 @@ h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: -0.015em; }
   line-height: 1.45;
 }
 
-.cell-date {
-  min-width: 132px;
-  color-scheme: dark;
-}
-.cell-date::-webkit-calendar-picker-indicator {
+.cell-date-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 122px;
+  text-align: left;
   cursor: pointer;
-  opacity: 0.75;
 }
-.cell-date::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
+.cell-date-btn .icon { opacity: 0.45; }
+.cell-date-btn:hover .icon { opacity: 0.9; }
+
+.date-popover {
+  position: fixed;
+  z-index: 80;
+  width: 264px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: var(--shadow-lg);
 }
+.date-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.date-pop-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.date-pop-dow {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 4px 0;
+  font-weight: 600;
+}
+.date-pop-day {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.date-pop-day:hover { background: var(--surface-subtle); }
+.date-pop-day.is-selected { background: var(--accent); color: #fff; font-weight: 600; }
+.date-pop-day.is-today { border: 1px solid var(--accent); }
+.date-pop-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .cell-select {
   min-width: 120px;
   white-space: nowrap;
