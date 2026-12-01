@@ -297,9 +297,10 @@ function buildEmailHtml() {
   }).join("");
 
   return `
-    <div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111827;">
+    <div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#111827;width:100%;max-width:100%;">
       ${notesHtml}
-      <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;">
+      <div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;">
+      <table style="width:100%;min-width:720px;border-collapse:collapse;font-size:12.5px;text-align:left;">
         <thead>
           <tr style="background:#f9fafb;border-bottom:2px solid #d1d5db;">
             <th style="padding:10px 12px;font-weight:700;color:#111827;">Project / Client</th>
@@ -314,6 +315,7 @@ function buildEmailHtml() {
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
+      </div>
       <div style="margin-top:20px;font-family:Arial,sans-serif;font-size:13px;line-height:1.7;color:#111827;">
         <div><strong>Overall:</strong> ${sum.overall} Projects</div>
         <div><strong>Completed:</strong> ${sum.completed}</div>
