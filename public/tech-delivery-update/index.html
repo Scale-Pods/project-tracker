@@ -1,38 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tech Update — Daily Delivery</title>
-  <link rel="stylesheet" href="/tech-delivery-update/styles.css?v=6" />
+  <link rel="stylesheet" href="/tech-delivery-update/styles.css?v=7" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
+      <a href="/projects" target="_top" class="btn btn-secondary" title="Return to Projects">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Back to Projects
+      </a>
       <div class="logo-badge">SP</div>
       <div>
         <h1>Daily Tech Update</h1>
-        <p class="subtitle">
-          <span id="istClock">--:-- IST</span>
-          <span class="dot">·</span>
-          <span id="countdownText">Calculating schedule...</span>
-        </p>
+        <p class="subtitle">Daily Standup &amp; EOD Delivery Tracker</p>
       </div>
     </div>
 
     <div class="topbar-actions">
-      <span id="connectionBadge" class="badge badge-demo">Demo Mode</span>
       <span id="dispatchBadge" class="badge badge-pending">Not Sent Today</span>
-
-      <button id="btnTheme" class="btn btn-icon-only" title="Toggle Light / Dark theme" aria-label="Toggle theme">
-        <svg id="themeIconSun" class="icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg id="themeIconMoon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </button>
-
-      <button id="btnHistory" class="btn btn-secondary" title="View send history">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        History
-      </button>
 
       <button id="btnRefresh" class="btn btn-secondary" title="Sync latest rows from Google Sheet">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -45,7 +34,7 @@
       </button>
 
       <button id="btnSettings" class="btn btn-secondary">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Settings
       </button>
 
@@ -76,7 +65,7 @@
         <strong id="kpiPending" class="kpi-value text-amber">0</strong>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">At Risk / Overdue</span>
+        <span class="kpi-label">At Risk</span>
         <strong id="kpiRisk" class="kpi-value text-orange">0</strong>
       </div>
       <div class="kpi-card">
@@ -122,22 +111,26 @@
           <thead>
             <tr>
               <th style="width:68px;">Order</th>
-              <th style="width:155px;">Project / Client</th>
-              <th style="width:105px;">Project Lead</th>
-              <th style="width:125px;">Team Member</th>
-              <th style="width:115px;">Delivery Date</th>
-              <th style="min-width:220px;">Today's Commitment</th>
-              <th style="width:125px;">EOD Status</th>
-              <th style="min-width:185px;">Blocker / Risk</th>
-              <th style="min-width:210px;">Next Action</th>
-              <th style="width:86px;">Actions</th>
+              <th style="min-width:140px;">Project / Client</th>
+              <th style="min-width:95px;">Project Lead</th>
+              <th style="min-width:115px;">Team Member</th>
+              <th style="min-width:105px;">Work Type</th>
+              <th style="min-width:210px;">Today's Commitment</th>
+              <th style="min-width:190px;">Expected Output / EOD Deliverable</th>
+              <th style="min-width:110px;">Overall Project Due Date</th>
+              <th style="min-width:115px;">Status</th>
+              <th style="min-width:185px;">Blocker / Dependency</th>
+              <th style="min-width:120px;">Blocker Category</th>
+              <th style="min-width:200px;">Next Action</th>
+              <th style="min-width:95px;">Owner</th>
+              <th style="width:80px;">Actions</th>
             </tr>
           </thead>
           <tbody id="sheetTableBody"></tbody>
         </table>
       </div>
       <div class="panel-footer">
-        <span id="lastSyncedText" class="muted">Showing sample data. Drafts auto-save locally.</span>
+        <span id="lastSyncedText" class="muted">Drafts auto-save locally.</span>
         <div class="footer-links">
           <button id="btnResetDraft" class="btn-link">Reset Local Edits</button>
           <span class="muted">·</span>
@@ -197,7 +190,7 @@
       <div class="modal-body">
         <label class="field-label">
           n8n Base Webhook URL
-          <input id="n8nBaseUrl" type="url" class="input" placeholder="https://your-n8n-domain.com/webhook" />
+          <input id="n8nBaseUrl" type="url" class="input" placeholder="https://n8n.srv1711190.hstgr.cloud/webhook" />
         </label>
         <div class="inline-row">
           <button id="btnTestConn" class="btn btn-secondary">Test Connection</button>
@@ -219,24 +212,8 @@
     </div>
   </div>
 
-  <!-- Send History Modal -->
-  <div id="historyModal" class="modal hidden">
-    <div class="modal-card" style="max-width:640px;">
-      <div class="modal-header">
-        <h2>Dispatch History</h2>
-        <button id="btnCloseHistory" class="action-btn" aria-label="Close">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="modal-body" id="historyList"></div>
-      <div class="modal-footer">
-        <button id="btnClearHistory" class="btn btn-secondary">Clear History</button>
-      </div>
-    </div>
-  </div>
-
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/tech-delivery-update/app.js?v=6"></script>
+  <script src="/tech-delivery-update/app.js?v=7"></script>
 </body>
 </html>

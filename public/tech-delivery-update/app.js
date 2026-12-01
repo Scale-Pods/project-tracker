@@ -3,124 +3,146 @@ const SAMPLE_ROWS = [
     project: "Spectra",
     lead: "Naveen",
     member: "Yash",
+    workType: "Client",
     deliveryDate: "04-Dec-2026",
     commitment: "Monitor the system and optimise the video generation. Fix the video generation server.",
+    expectedOutput: "Stable video generation server",
     status: "Done",
     blocker: "Pillar 3: Accounts on Google Ads, Meta Ads, and Google Analytics have not yet been shared.",
-    nextAction: "Monitor, fix issues and make changes as per client feedback on Pillar 1, Pillar 2 & Pillar 3. Also, integrate the image and video generation server with Google and Meta Ads accounts."
+    blockerCategory: "Client Dependency",
+    nextAction: "Monitor, fix issues and make changes as per client feedback on Pillar 1, Pillar 2 & Pillar 3. Also, integrate the image and video generation server with Google and Meta Ads accounts.",
+    owner: "Naveen"
   },
   {
     project: "Shills",
     lead: "NA",
     member: "Abeer, Mithul",
+    workType: "Client",
     deliveryDate: "28-Nov-2026",
     commitment: "Deliver the Salon CRM and make changes based on client feedback on the Receivables system.",
+    expectedOutput: "Salon CRM live",
     status: "Blocked",
     blocker: "Official confirmation hasn't been received yet. The client hasn't shared the new ledger sheet and configured the email ID for the report.",
-    nextAction: "Make the system live and do any changes as per client feedback."
+    blockerCategory: "Client Dependency",
+    nextAction: "Make the system live and do any changes as per client feedback.",
+    owner: "Mithul"
   },
   {
     project: "Sambhav",
     lead: "Yash",
     member: "Hrishikesh",
+    workType: "Client",
     deliveryDate: "28-Nov-2026",
     commitment: "Implement the changes to the existing system, as suggested by the client.",
+    expectedOutput: "Client feedback implemented",
     status: "Done",
     blocker: "Feedback on Tally/GST integration hasn't yet been received from their accountant.",
-    nextAction: "Complete the feedback changes by 3rd December."
+    blockerCategory: "External Dependency",
+    nextAction: "Complete the feedback changes by 3rd December.",
+    owner: "Yash"
   },
   {
     project: "HR SaaS Tool",
     lead: "Aqib",
     member: "Manish",
+    workType: "SaaS",
     deliveryDate: "NA",
     commitment: "Work on the voice agent and create the sequence/config plans.",
+    expectedOutput: "Sequence & config plans ready",
     status: "Done",
     blocker: "NA",
-    nextAction: "Make a campaign live."
+    blockerCategory: "NA",
+    nextAction: "Make a campaign live.",
+    owner: "Aqib"
   },
   {
     project: "Receivables Recovery SaaS",
     lead: "Mithul",
     member: "Vishaka",
+    workType: "SaaS",
     deliveryDate: "12-Dec-2026",
     commitment: "Modify it as per the feedback.",
+    expectedOutput: "Updated recovery flow",
     status: "In Progress",
     blocker: "NA",
-    nextAction: "R&D on configuring the voice channel on customer accounts. Continue building the backend flows."
+    blockerCategory: "NA",
+    nextAction: "R&D on configuring the voice channel on customer accounts. Continue building the backend flows.",
+    owner: "Mithul"
   },
   {
     project: "Marketing SaaS",
     lead: "Hrishikesh",
     member: "Nibhi",
+    workType: "SaaS",
     deliveryDate: "18-Dec-2026",
     commitment: "Make progress in building the backend and frontend. Make it ready for a review on 4th December.",
+    expectedOutput: "Backend & frontend progress",
     status: "Done",
     blocker: "NA",
-    nextAction: "Finish the replication and work on scalability."
+    blockerCategory: "NA",
+    nextAction: "Finish the replication and work on scalability.",
+    owner: "Hrishikesh"
   },
   {
     project: "Operations Pod SaaS",
     lead: "Yash",
     member: "Harika",
+    workType: "SaaS",
     deliveryDate: "NA",
     commitment: "Make progress in the CRR integration.",
+    expectedOutput: "CRR integration progress",
     status: "Done",
     blocker: "NA",
-    nextAction: "Complete CRR integration and make it ready for a review meeting on 2nd December."
+    blockerCategory: "NA",
+    nextAction: "Complete CRR integration and make it ready for a review meeting on 2nd December.",
+    owner: "Yash"
   },
   {
     project: "Client Interaction and Proposal Automation",
     lead: "NA",
     member: "Numan",
+    workType: "Internal",
     deliveryDate: "28-Nov-2026",
     commitment: "Complete building the proposal generation flow using Gamma based on the KB.",
+    expectedOutput: "Proposal flow complete",
     status: "Done",
     blocker: "NA",
-    nextAction: "Do the modifications and test Gamma/Fireflies integration."
+    blockerCategory: "NA",
+    nextAction: "Do the modifications and test Gamma/Fireflies integration.",
+    owner: "Numan"
   },
   {
     project: "Sales SaaS",
     lead: "NA",
     member: "Abeer, Naveen",
+    workType: "SaaS",
     deliveryDate: "—",
     commitment: "Reverse-engineer Instantly and make progress on the AI integration.",
+    expectedOutput: "AI integration progress",
     status: "Done",
     blocker: "NA",
-    nextAction: "—"
+    blockerCategory: "NA",
+    nextAction: "—",
+    owner: "Naveen"
   },
   {
     project: "Natura Spa - Guileo",
     lead: "Abeer",
     member: "Naveen",
+    workType: "Client",
     deliveryDate: "28-Nov-2026",
     commitment: "Check Mindbody access details and integrate Mindbody.",
+    expectedOutput: "Mindbody integration",
     status: "In Progress",
     blocker: "NA",
-    nextAction: "Set up WA and connect Mindbody to the system and integrate their CRM & calendar."
+    blockerCategory: "NA",
+    nextAction: "Set up WA and connect Mindbody to the system and integrate their CRM & calendar.",
+    owner: "Abeer"
   }
 ];
 
 const SETTINGS_KEY = "tech_update_settings_v2";
 const HISTORY_KEY = "tech_update_history_v1";
-const THEME_KEY = "tech_update_theme_v1";
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem(THEME_KEY, theme);
-  const sun = document.getElementById("themeIconSun");
-  const moon = document.getElementById("themeIconMoon");
-  if (sun && moon) {
-    sun.classList.toggle("hidden", theme === "light");
-    moon.classList.toggle("hidden", theme === "dark");
-  }
-}
-
-function initTheme() {
-  const saved = localStorage.getItem(THEME_KEY);
-  const preferred = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  applyTheme(saved || preferred);
-}
 
 function getTodayIST() {
   return new Intl.DateTimeFormat("en-GB", {
@@ -144,7 +166,6 @@ let state = {
   n8nBaseUrl: "",
   myEmail: "shubhodeep@scalepods.co",
   defaultToEmail: "adnan@scalepods.co, raunak@scalepods.co",
-  isLive: false,
   escalationRequired: false,
   includeNotes: false,
   catchupNotes: ""
@@ -205,20 +226,13 @@ function loadDraft() {
   return false;
 }
 
-function isOverdue(row) {
-  const s = (row.status || "").toLowerCase();
-  if (s.includes("done") || s.includes("complete")) return false;
-  const dStr = (row.deliveryDate || "").trim();
-  if (!dStr || dStr === "NA" || dStr === "—" || dStr === "-") return false;
-  const parsed = new Date(dStr);
-  if (isNaN(parsed.getTime())) return false;
-  const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const rowStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(parsed);
-  return rowStr < todayStr;
+function hasBlockerValue(row) {
+  const b = (row.blocker || "").toLowerCase().trim();
+  return b !== "" && b !== "na" && b !== "n/a" && b !== "none" && b !== "-" && b !== "—";
 }
 
-function getEmailRows() {
-  return state.rows.filter(r => !/^qa(\s*\/\s*testing)?$/i.test((r.project || "").trim()));
+function getEmailRows(sourceRows = state.rows) {
+  return sourceRows.filter(r => !/^qa(\s*\/\s*testing)?$/i.test((r.project || "").trim()));
 }
 
 function computeSummary(sourceRows = getEmailRows()) {
@@ -227,15 +241,19 @@ function computeSummary(sourceRows = getEmailRows()) {
     const s = (r.status || "").toLowerCase();
     if (s.includes("done") || s.includes("complete")) completed++;
     else if (s.includes("block")) criticalBlockers++;
-    else if (s.includes("risk") || s.includes("delay") || isOverdue(r)) atRisk++;
     else if (s.includes("progress")) inProgress++;
-    else pending++;
+    else if (!s.includes("risk") && !s.includes("delay")) pending++;
+
+    if (!s.includes("block") && (hasBlockerValue(r) || s.includes("risk") || s.includes("delay"))) {
+      atRisk++;
+    }
   }
   return { overall: sourceRows.length, completed, inProgress, pending, atRisk, criticalBlockers };
 }
 
 function renderKPIs() {
-  const sum = computeSummary(getVisibleRows());
+  const visible = getEmailRows(getVisibleRows());
+  const sum = computeSummary(visible);
   document.getElementById("kpiOverall").textContent = sum.overall;
   document.getElementById("kpiCompleted").textContent = sum.completed;
   document.getElementById("kpiProgress").textContent = sum.inProgress;
@@ -247,7 +265,7 @@ function renderKPIs() {
 function renderLeadFilter() {
   const select = document.getElementById("leadFilter");
   const current = select.value;
-  const leads = [...new Set(state.rows.map(r => (r.lead || "").trim()).filter(Boolean))].sort();
+  const leads = [...new Set(getVisibleRows().map(r => (r.lead || "").trim()).filter(Boolean))].sort();
   select.innerHTML = `<option value="ALL">All Leads</option>` +
     leads.map(l => `<option value="${esc(l)}" ${l === current ? "selected" : ""}>${esc(l)}</option>`).join("");
 }
@@ -318,9 +336,9 @@ function buildPlainTextSummary() {
   }
   emailRows.forEach((r, i) => {
     lines.push(`${i + 1}. *${r.project}* [${r.status}] (${r.member})`);
-    if (r.blocker && r.blocker !== "NA") lines.push(`   - Blocker: ${r.blocker}`);
+    if (hasBlockerValue(r)) lines.push(`   - Blocker: ${r.blocker}`);
   });
-  lines.push("", `*Overall:* ${sum.overall} | *Completed:* ${sum.completed} | *Pending:* ${sum.pending} | *Blockers:* ${sum.criticalBlockers}`);
+  lines.push("", `*Overall:* ${sum.overall} | *Completed:* ${sum.completed} | *Pending:* ${sum.pending} | *At Risk:* ${sum.atRisk} | *Blockers:* ${sum.criticalBlockers}`);
   return lines.join("\n");
 }
 
@@ -356,6 +374,15 @@ function renderDateFilter() {
   select.value = state.selectedDate;
 }
 
+function autoSizeTextarea(el) {
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
+
+function autoSizeAllTextareas() {
+  document.querySelectorAll("#sheetTableBody textarea.cell-textarea").forEach(autoSizeTextarea);
+}
+
 function renderTable() {
   const query = document.getElementById("searchInput").value.trim().toLowerCase();
   const statusFilter = document.getElementById("statusFilter").value;
@@ -375,10 +402,7 @@ function renderTable() {
     const matchesLead = leadFilter === "ALL" || (row.lead || "").trim() === leadFilter;
     if (!matchesQuery || !matchesStatus || !matchesLead) return;
 
-    const overdue = isOverdue(row);
     const tr = document.createElement("tr");
-    if (overdue) tr.className = "row-overdue";
-
     const ro = isToday ? "" : "disabled";
     tr.innerHTML = `
       <td data-label="Order">
@@ -392,23 +416,24 @@ function renderTable() {
           </button>
         </div>` : `<span class="muted" style="font-size:11px;">${esc(row.date || state.selectedDate)}</span>`}
       </td>
-      <td data-label="Project / Client"><input class="cell-input" ${ro} data-idx="${idx}" data-field="project" value="${esc(row.project)}" /></td>
+      <td data-label="Project / Client"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="project">${esc(row.project)}</textarea></td>
       <td data-label="Project Lead"><input class="cell-input" ${ro} data-idx="${idx}" data-field="lead" value="${esc(row.lead)}" /></td>
-      <td data-label="Team Member"><input class="cell-input" ${ro} data-idx="${idx}" data-field="member" value="${esc(row.member)}" /></td>
-      <td data-label="Delivery Date">
-        <input class="cell-input" ${ro} data-idx="${idx}" data-field="deliveryDate" value="${esc(row.deliveryDate)}" />
-        ${overdue ? `<span class="overdue-pill">OVERDUE</span>` : ""}
-      </td>
-      <td data-label="Today's Commitment"><textarea class="cell-textarea" ${ro} rows="2" data-idx="${idx}" data-field="commitment">${esc(row.commitment)}</textarea></td>
-      <td data-label="EOD Status">
+      <td data-label="Team Member"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="member">${esc(row.member)}</textarea></td>
+      <td data-label="Work Type"><input class="cell-input" ${ro} data-idx="${idx}" data-field="workType" value="${esc(row.workType || "NA")}" /></td>
+      <td data-label="Today's Commitment"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="commitment">${esc(row.commitment)}</textarea></td>
+      <td data-label="Expected Output / EOD Deliverable"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="expectedOutput">${esc(row.expectedOutput || "NA")}</textarea></td>
+      <td data-label="Overall Project Due Date"><input class="cell-input" ${ro} data-idx="${idx}" data-field="deliveryDate" value="${esc(row.deliveryDate)}" /></td>
+      <td data-label="Status">
         <select class="cell-select status-${esc((row.status || '').split(' ')[0])}" ${ro} data-idx="${idx}" data-field="status">
           ${["Done", "In Progress", "Blocked", "Pending", "At Risk"].map(opt =>
             `<option value="${opt}" ${row.status === opt ? "selected" : ""}>${opt}</option>`
           ).join("")}
         </select>
       </td>
-      <td data-label="Blocker / Risk"><textarea class="cell-textarea" ${ro} rows="2" data-idx="${idx}" data-field="blocker">${esc(row.blocker)}</textarea></td>
-      <td data-label="Next Action"><textarea class="cell-textarea" ${ro} rows="2" data-idx="${idx}" data-field="nextAction">${esc(row.nextAction)}</textarea></td>
+      <td data-label="Blocker / Dependency"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="blocker">${esc(row.blocker)}</textarea></td>
+      <td data-label="Blocker Category"><input class="cell-input" ${ro} data-idx="${idx}" data-field="blockerCategory" value="${esc(row.blockerCategory || "NA")}" /></td>
+      <td data-label="Next Action"><textarea class="cell-textarea" ${ro} rows="1" data-idx="${idx}" data-field="nextAction">${esc(row.nextAction)}</textarea></td>
+      <td data-label="Owner"><input class="cell-input" ${ro} data-idx="${idx}" data-field="owner" value="${esc(row.owner || "NA")}" /></td>
       <td data-label="Actions">
         ${isToday ? `
         <div class="row-actions">
@@ -424,44 +449,11 @@ function renderTable() {
     tbody.appendChild(tr);
   });
 
+  autoSizeAllTextareas();
   renderDateFilter();
   renderLeadFilter();
   renderKPIs();
   renderEmailPreview();
-}
-
-function updateClockAndCountdown() {
-  const now = new Date();
-  const istStr = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true
-  }).format(now);
-  document.getElementById("istClock").textContent = `${istStr} IST`;
-
-  const istParts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).formatToParts(now);
-  const h = Number(istParts.find(p => p.type === "hour").value);
-  const m = Number(istParts.find(p => p.type === "minute").value);
-  const minsNow = h * 60 + m;
-  const approvalMins = 20 * 60 + 45; // 8:45 PM
-  const deadlineMins = 21 * 60;      // 9:00 PM
-
-  const cdEl = document.getElementById("countdownText");
-  if (minsNow < approvalMins) {
-    const diff = approvalMins - minsNow;
-    cdEl.textContent = `${Math.floor(diff / 60)}h ${diff % 60}m until 8:45 PM approval`;
-  } else if (minsNow < deadlineMins) {
-    cdEl.textContent = `⚠️ ${deadlineMins - minsNow}m left before 9:00 PM founders deadline`;
-  } else {
-    cdEl.textContent = "Past 9:00 PM IST schedule";
-  }
 }
 
 function getHistory() {
@@ -489,17 +481,6 @@ function updateDispatchBadge() {
   }
 }
 
-function updateConnectionBadge() {
-  const badge = document.getElementById("connectionBadge");
-  if (state.isLive && state.n8nBaseUrl) {
-    badge.textContent = "Live n8n";
-    badge.className = "badge badge-live";
-  } else {
-    badge.textContent = "Demo Mode";
-    badge.className = "badge badge-demo";
-  }
-}
-
 async function syncFromN8n() {
   if (!state.n8nBaseUrl) {
     showToast("Add your n8n Base Webhook URL in Settings to sync live sheet data.");
@@ -520,7 +501,6 @@ async function syncFromN8n() {
       state.allRows = Array.isArray(data.allRows) ? data.allRows : [];
       state.availableDates = Array.isArray(data.availableDates) ? data.availableDates : [];
       state.previousRows = Array.isArray(data.previousRows) ? data.previousRows : [];
-      state.isLive = true;
       saveDraft();
       const prevBtn = document.getElementById("btnLoadPrev");
       if (prevBtn) {
@@ -530,12 +510,11 @@ async function syncFromN8n() {
       if (data.rows.length === 0 && data.debug) {
         const d = data.debug;
         document.getElementById("lastSyncedText").textContent =
-          `0 rows matched ${d.todayISO} (Sheet had ${d.rawRowCount} rows; dates found: ${d.sampleDates?.join(", ") || "none"}; columns: ${d.columns?.join(", ") || "none"})`;
+          `0 rows matched ${d.todayISO} (Sheet had ${d.rawRowCount} rows; dates found: ${d.sampleDates?.join(", ") || "none"})`;
       } else {
         document.getElementById("lastSyncedText").textContent =
           `Synced ${data.rows.length} row(s) for ${data.date || getTodayIST()} at ${new Date().toLocaleTimeString()}`;
       }
-      updateConnectionBadge();
       renderTable();
       showToast(`Synced ${data.rows.length} rows for today!`);
     } else {
@@ -597,7 +576,7 @@ async function dispatchEmail(toEmail, isTest = false) {
   const emailHtml = buildEmailHtml();
 
   if (!validateEmails(toEmail)) return showToast("Please enter valid comma-separated email(s).");
-  if (state.rows.length === 0) return showToast("Cannot send an empty update (0 rows).");
+  if (getEmailRows().length === 0) return showToast("Cannot send an empty update (0 rows).");
   if (!state.n8nBaseUrl) return showToast("Configure your n8n Webhook URL in Settings first.");
 
   if (!isTest) {
@@ -632,9 +611,9 @@ async function dispatchEmail(toEmail, isTest = false) {
       type: isTest ? "test" : "founders",
       toEmail,
       subject: isTest ? `[TEST] ${subject}` : subject,
-      count: state.rows.length
+      count: getEmailRows().length
     });
-    showToast(isTest ? `✅ Test email sent to ${toEmail}!` : "✅ Tech Update sent to founders!");
+    showToast(isTest ? `Test email sent to ${toEmail}.` : "Tech Update sent to founders.");
   } catch (err) {
     showToast(`Send failed: ${err.message}`);
   } finally {
@@ -644,11 +623,20 @@ async function dispatchEmail(toEmail, isTest = false) {
 }
 
 function exportCsv() {
-  const headers = ["Project / Client", "Project Lead", "Team Member", "Delivery Date", "Today's Commitment", "EOD Status", "Blocker / Risk", "Next Action"];
+  const headers = [
+    "Project / Client", "Project Lead", "Team Member", "Work Type",
+    "Today's Commitment", "Expected Output / EOD Deliverable",
+    "Overall Project Due Date", "Status", "Blocker / Dependency",
+    "Blocker Category", "Next Action", "Owner"
+  ];
   const csvEsc = v => `"${String(v || "").replace(/"/g, '""')}"`;
   const lines = [headers.map(csvEsc).join(",")];
-  state.rows.forEach(r => {
-    lines.push([r.project, r.lead, r.member, r.deliveryDate, r.commitment, r.status, r.blocker, r.nextAction].map(csvEsc).join(","));
+  getVisibleRows().forEach(r => {
+    lines.push([
+      r.project, r.lead, r.member, r.workType,
+      r.commitment, r.expectedOutput, r.deliveryDate,
+      r.status, r.blocker, r.blockerCategory, r.nextAction, r.owner
+    ].map(csvEsc).join(","));
   });
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
@@ -658,28 +646,7 @@ function exportCsv() {
   URL.revokeObjectURL(a.href);
 }
 
-function renderHistoryModal() {
-  const list = getHistory();
-  const el = document.getElementById("historyList");
-  if (list.length === 0) {
-    el.innerHTML = `<p class="muted">No emails dispatched from this browser yet.</p>`;
-    return;
-  }
-  el.innerHTML = list.map(h => `
-    <div class="history-item">
-      <strong>${esc(h.subject)} (${h.count} projects)</strong>
-      <div class="muted">${esc(h.date)} at ${esc(h.time)} · To: ${esc(h.toEmail)}</div>
-    </div>
-  `).join("");
-}
-
 function init() {
-  initTheme();
-  document.getElementById("btnTheme").addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme") || "light";
-    applyTheme(current === "dark" ? "light" : "dark");
-  });
-
   const saved = localStorage.getItem(SETTINGS_KEY);
   if (saved) {
     try {
@@ -716,6 +683,7 @@ function init() {
 
   document.getElementById("sheetTableBody").addEventListener("input", e => {
     const { idx, field } = e.target.dataset;
+    if (e.target.tagName === "TEXTAREA") autoSizeTextarea(e.target);
     if (idx !== undefined && field) {
       state.rows[Number(idx)][field] = e.target.value;
       saveDraft();
@@ -771,11 +739,15 @@ function init() {
       project: r.project || "",
       lead: r.lead || "NA",
       member: r.member || "NA",
+      workType: r.workType || "NA",
       deliveryDate: r.deliveryDate || "NA",
       commitment: "",
+      expectedOutput: r.expectedOutput || "NA",
       status: "Pending",
       blocker: "NA",
-      nextAction: r.nextAction || "—"
+      blockerCategory: "NA",
+      nextAction: r.nextAction || "—",
+      owner: r.owner || "NA"
     }));
     state.selectedDate = "TODAY";
     saveDraft();
@@ -792,11 +764,15 @@ function init() {
       project: "New Project",
       lead: "NA",
       member: "NA",
+      workType: "NA",
       deliveryDate: "NA",
       commitment: "",
+      expectedOutput: "NA",
       status: "Pending",
       blocker: "NA",
-      nextAction: "—"
+      blockerCategory: "NA",
+      nextAction: "—",
+      owner: "NA"
     });
     saveDraft();
     renderTable();
@@ -839,7 +815,7 @@ function init() {
 
   document.getElementById("btnCopyText").addEventListener("click", async () => {
     await navigator.clipboard.writeText(buildPlainTextSummary());
-    showToast("Slack/WhatsApp summary copied!");
+    showToast("Summary copied!");
   });
 
   document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
@@ -859,17 +835,15 @@ function init() {
     resEl.textContent = "Testing...";
     try {
       const r = await fetchWithTimeout(`${base}/tech-update-preview`);
-      resEl.textContent = r.ok ? `✅ Connected (HTTP ${r.status})` : `❌ HTTP ${r.status}`;
+      resEl.textContent = r.ok ? `Connected (HTTP ${r.status})` : `HTTP ${r.status}`;
     } catch (err) {
-      resEl.textContent = `❌ ${err.message}`;
+      resEl.textContent = `${err.message}`;
     }
   });
 
   document.getElementById("btnLoadSample").addEventListener("click", () => {
     state.rows = structuredClone(SAMPLE_ROWS);
-    state.isLive = false;
     saveDraft();
-    updateConnectionBadge();
     renderTable();
     modal.classList.add("hidden");
     showToast("Sample data loaded.");
@@ -889,19 +863,6 @@ function init() {
     syncFromN8n();
   });
 
-  // History Modal
-  const histModal = document.getElementById("historyModal");
-  document.getElementById("btnHistory").addEventListener("click", () => {
-    renderHistoryModal();
-    histModal.classList.remove("hidden");
-  });
-  document.getElementById("btnCloseHistory").addEventListener("click", () => histModal.classList.add("hidden"));
-  document.getElementById("btnClearHistory").addEventListener("click", () => {
-    localStorage.removeItem(HISTORY_KEY);
-    renderHistoryModal();
-    updateDispatchBadge();
-  });
-
   document.getElementById("btnRefresh").addEventListener("click", syncFromN8n);
   document.getElementById("btnSaveSheet").addEventListener("click", saveToSheet);
   document.getElementById("btnLoadPrev").addEventListener("click", () => {
@@ -910,13 +871,10 @@ function init() {
       document.getElementById("btnLoadPrev").style.display = "none";
       saveDraft();
       renderTable();
-      showToast(`Loaded ${state.rows.length} projects from previous day. Fill today's commitments and click Save to Sheet.`);
+      showToast(`Loaded ${state.rows.length} projects from previous day.`);
     }
   });
 
-  updateClockAndCountdown();
-  setInterval(updateClockAndCountdown, 1000);
-  updateConnectionBadge();
   updateDispatchBadge();
   renderTable();
   if (state.n8nBaseUrl && !restored) syncFromN8n();
