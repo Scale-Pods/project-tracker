@@ -483,19 +483,19 @@ function updateDispatchBadge() {
   }
 }
 
+function getApiUrl(action) {
+  const custom = (state.n8nBaseUrl || "").trim().replace(/\/+$/, "");
+  return custom ? `${custom}/tech-update-${action}` : `/api/tech-update/${action}`;
+}
+
 async function syncFromN8n() {
-  if (!state.n8nBaseUrl) {
-    showToast("Add your n8n Base Webhook URL in Settings to sync live sheet data.");
-    return;
-  }
   const btn = document.getElementById("btnRefresh");
   const origHtml = btn.innerHTML;
   btn.disabled = true;
   btn.textContent = "Syncing...";
 
   try {
-    const url = `${state.n8nBaseUrl.replace(/\/+$/, "")}/tech-update-preview`;
-    const res = await fetchWithTimeout(url);
+    const res = await fetchWithTimeout(getApiUrl("preview"));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (Array.isArray(data.rows)) {
@@ -531,10 +531,6 @@ async function syncFromN8n() {
 }
 
 async function saveToSheet() {
-  if (!state.n8nBaseUrl) {
-    showToast("Configure your n8n Webhook URL in Settings first.");
-    return;
-  }
   if (state.rows.length === 0) {
     showToast("Add at least one row before saving to Google Sheet.");
     return;
@@ -545,8 +541,7 @@ async function saveToSheet() {
   btn.textContent = "Saving...";
 
   try {
-    const url = `${state.n8nBaseUrl.replace(/\/+$/, "")}/tech-update-save`;
-    const res = await fetchWithTimeout(url, {
+    const res = await fetchWithTimeout(getApiUrl("save"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -579,7 +574,6 @@ async function dispatchEmail(toEmail, isTest = false) {
 
   if (!validateEmails(toEmail)) return showToast("Please enter valid comma-separated email(s).");
   if (getEmailRows().length === 0) return showToast("Cannot send an empty update (0 rows).");
-  if (!state.n8nBaseUrl) return showToast("Configure your n8n Webhook URL in Settings first.");
 
   if (!isTest) {
     const alreadySent = getHistory().find(h => h.date === getTodayIST() && h.type === "founders");
@@ -595,8 +589,7 @@ async function dispatchEmail(toEmail, isTest = false) {
   btn.textContent = "Sending...";
 
   try {
-    const url = `${state.n8nBaseUrl.replace(/\/+$/, "")}/tech-update-send`;
-    const res = await fetchWithTimeout(url, {
+    const res = await fetchWithTimeout(getApiUrl("send"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -833,10 +826,10 @@ function init() {
   document.getElementById("btnTestConn").addEventListener("click", async () => {
     const base = document.getElementById("n8nBaseUrl").value.trim().replace(/\/+$/, "");
     const resEl = document.getElementById("connTestResult");
-    if (!base) { resEl.textContent = "Enter a URL first."; return; }
     resEl.textContent = "Testing...";
     try {
-      const r = await fetchWithTimeout(`${base}/tech-update-preview`);
+      const testUrl = base ? `${base}/tech-update-preview` : "/api/tech-update/preview";
+      const r = await fetchWithTimeout(testUrl);
       resEl.textContent = r.ok ? `Connected (HTTP ${r.status})` : `HTTP ${r.status}`;
     } catch (err) {
       resEl.textContent = `${err.message}`;
@@ -879,7 +872,7 @@ function init() {
 
   updateDispatchBadge();
   renderTable();
-  if (state.n8nBaseUrl && !restored) syncFromN8n();
+  if (!restored) syncFromN8n();
 }
 
 init();
