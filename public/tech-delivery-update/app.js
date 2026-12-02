@@ -709,7 +709,7 @@ async function saveToSheet() {
         date: getTodayIST(),
         rows: state.rows
       })
-    });
+    }, 45000);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     document.getElementById("lastSyncedText").textContent =
