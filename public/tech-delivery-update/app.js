@@ -903,11 +903,11 @@ function init() {
       member: r.member || "NA",
       workType: r.workType || "NA",
       deliveryDate: r.deliveryDate || "NA",
-      commitment: "",
+      commitment: r.commitment || "",
       expectedOutput: r.expectedOutput || "NA",
       status: "Pending",
-      blocker: "NA",
-      blockerCategory: "NA",
+      blocker: r.blocker || "NA",
+      blockerCategory: r.blockerCategory || "NA",
       nextAction: r.nextAction || "—",
       owner: r.owner || "NA"
     }));
