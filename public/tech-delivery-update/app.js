@@ -665,10 +665,13 @@ async function syncFromN8n(historyOnly = false) {
       saveDraft();
       const prevBtn = document.getElementById("btnLoadPrev");
       if (prevBtn) {
-        prevBtn.style.display = (data.rows.length === 0 && state.previousRows.length > 0) ? "inline-flex" : "none";
+        prevBtn.style.display = (getEmailRows(data.rows).length === 0 && state.previousRows.length > 0) ? "inline-flex" : "none";
       }
       if (data.subject) document.getElementById("emailSubject").value = data.subject;
-      if (data.rows.length === 0 && data.debug) {
+      if (data.isClosedDay && getEmailRows(data.rows).length === 0) {
+        document.getElementById("lastSyncedText").textContent =
+          `Closed today (${data.date || getTodayIST()}) — 8:45 PM approval email is skipped.`;
+      } else if (data.rows.length === 0 && data.debug) {
         const d = data.debug;
         document.getElementById("lastSyncedText").textContent =
           `0 rows matched ${d.todayISO} (Sheet had ${d.rawRowCount} rows; dates found: ${d.sampleDates?.join(", ") || "none"})`;
